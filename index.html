@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6e9c9"><title>Color Sudoku</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#422b1b;font:18px Georgia,serif;background:radial-gradient(ellipse at 50% 44%,#fff9e5,#f3e6c4 68%,#dac69a);min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.15;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='175' height='175'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.46' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23583812' filter='url(%23n)' d='M0 0h175v175H0z'/%3E%3C/svg%3E")}
+.foliage{position:fixed;width:27vw;top:0;left:0;color:#67703a;opacity:.33;pointer-events:none}
+.end{top:auto;left:auto;bottom:0;right:0;transform:rotate(180deg)}
+main{position:relative;display:grid;grid-template-columns:var(--w) min(36vw,440px);grid-template-rows:auto auto;align-items:end;column-gap:4vw;--w:min(54vw,90vh,760px);--w:min(54vw,90svh,760px);padding:20px 0}
+header,section{text-align:center}section{align-self:start}
+h1{font-weight:normal;font-size:clamp(38px,5.1vw,64px);letter-spacing:-.05em;margin:0;white-space:nowrap}
+.orn{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 18px;color:#846332}
+.orn:before,.orn:after{content:'';height:1px;background:currentColor;width:25%}
+.orn svg{width:54px;height:30px;color:#606535}
+#frame{grid-area:1/1/3/2;position:relative;width:var(--w);height:var(--w);align-self:center;filter:drop-shadow(0 6px 5px #4e300647)}
+#grid{position:absolute;inset:4%;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr);background:#fff9e7;box-shadow:inset 0 0 12px #8d5a25}
+.rod{position:absolute;top:.8%;left:0;width:100%;height:3.8%;border-radius:8px 4px;background:linear-gradient(#422413,#805331 17%,#aa7547 34%,#784321 58%,#482512 90%,#341e12);box-shadow:0 2px 3px #461f0b55;pointer-events:none}
+.rod i{position:absolute;top:-9%;width:2.6%;height:118%;background:linear-gradient(90deg,#3b1e0f,#d3995f 12%,#724729 26%,#40200e 67%,#a56f44 87%,#512b15);border-radius:30%;transform:skew(9deg)}
+.tie{position:absolute;width:6%;height:6%;pointer-events:none}
+.tie:before,.tie:after{content:'';position:absolute;left:31%;top:-9%;width:35%;height:118%;border-radius:5px;background:repeating-linear-gradient(150deg,#865020 0,#efcb8c 2px,#b78144 4px);box-shadow:inset 1px 0 3px #72431d,1px 2px 2px #38150499;transform:rotate(45deg)}
+.tie:after{transform:rotate(-45deg)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:0;border:none;background:none;position:relative;min-width:0;min-height:0}
+button:focus-visible{outline:3px solid #155d83;z-index:4}
+#grid button{border-right:2px solid #d4c49e;border-bottom:2px solid #d4c49e}
+#grid button:nth-child(3n){border-right:4px solid #63442c}
+#grid button:nth-child(9n){border-right:none}
+#grid button:nth-child(n+19):nth-child(-n+27),#grid button:nth-child(n+46):nth-child(-n+54){border-bottom:4px solid #63442c}
+#grid button:nth-child(n+73){border-bottom:none}
+.line{background:#ffeda0;box-shadow:inset 0 0 6px #ad741145}
+.chosen{background:#ffdb72;box-shadow:inset 0 0 0 3px #6c380b}
+.gem{display:block;width:74%;height:74%;border-radius:50%;position:relative;background:radial-gradient(ellipse at 35% 17%,#ffffff70,transparent 37%),radial-gradient(circle at 48% 35%,var(--c) 38%,#0003 100%),var(--c);box-shadow:inset 0 -3px 4px #0003,inset 0 2px 2px #fff8,0 2px 3px #35190750,0 0 0 1px #462b1670;pointer-events:none}
+.white{background:linear-gradient(145deg,white 52%,#dfded8);box-shadow:inset 0 -2px 3px #0002,0 0 0 2px #807764,0 2px 4px #462b1640}
+.gem svg{position:absolute;inset:20%;width:60%;height:60%;fill:currentColor}
+.mine:after{content:'';width:13%;height:13%;position:absolute;right:5%;bottom:5%;background:#694423;border-radius:50%}
+#message{font:500 clamp(17px,1.65vw,21px)/1.35 system-ui,sans-serif;min-height:2.8em;margin:0 0 12px;display:flex;justify-content:center;align-items:center}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px}
+.key,.action{border-radius:13px;background:linear-gradient(#fffbee,#f6e6c8 49%,#efdbb8 51%,#ffeeca);border:2px solid #775335;box-shadow:inset 0 2px 2px white,0 3px #704324,0 5px 5px #63330838}
+.key{height:clamp(66px,7.5vw,94px);flex-direction:column;gap:5px;font:bold clamp(14px,1.3vw,17px) Georgia}
+.key .gem,.key>svg{height:54%;width:auto;aspect-ratio:1}
+.key:active,.action:active,.action[aria-pressed=true]{background:#ffe091;transform:translateY(2px);box-shadow:0 1px #704324}
+nav{margin:26px 0 17px;display:flex;gap:10px}
+.action{flex:1;min-height:48px;font:bold 18px Georgia;gap:6px}
+.action svg,.plain svg{width:22px;height:22px}
+footer{display:flex;justify-content:space-between;gap:6px}
+.plain{font:600 16px system-ui;color:#55391e;gap:5px;min-height:46px;text-decoration:underline;text-underline-offset:4px}
+button:disabled{opacity:.52;cursor:default}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#321a0b78;z-index:10}
+#overlay[hidden]{display:none}
+article{width:min(92vw,440px);background:#fff6dc;padding:26px;border:4px solid #63442c;border-radius:18px;box-shadow:0 6px 28px #33110055;overflow:auto;max-height:90vh;font:18px/1.45 system-ui}
+article h2{font: bold 32px Georgia;margin:0}article button{width:100%;margin-top:16px}
+@media(max-aspect-ratio:11/10),(max-width:850px){
+main{--w:min(94vw,calc(100vh - 325px),810px);--w:min(94vw,max(355px,calc(100svh - 325px)),810px);display:flex;flex-direction:column;align-items:center;padding:10px 0}
+section{width:min(92vw,590px);align-self:center}
+h1{font-size:clamp(34px,5vw,46px);margin-bottom:9px}
+.orn{display:none}#message{min-height:2.4em;margin:3px 0;font-size:17px}
+.key{height:66px;font-size:15px}#keys{gap:10px}nav{margin:14px 0 4px}.action{min-height:44px}
+}
+@media(max-width:510px){#keys{gap:9px 5px}.key{font-size:14px;height:61px}.plain{font-size:14px}.action{font-size:16px}nav{gap:6px}#grid button{border-width:1px}.action svg{width:18px}}
+@media(min-aspect-ratio:11/10) and (min-width:851px) and (max-height:570px){.orn{display:none}h1{font-size:36px}nav{margin:14px 0 5px}}
+</style></head><body>
+<svg class="foliage" viewBox="0 0 360 380"><g id="branch" fill="currentColor"><path d="M-8 8Q103 52 280 200Q115 72 -8 23M75 60Q115 126 118 226Q123 129 83 59M115 84Q173 81 258 112Q185 80 108 78"/>
+<path d="M103 116Q22 130 12 234Q40 168 103 116M109 139Q99 231 49 275Q65 194 109 139M116 178Q171 242 126 352Q138 269 116 178M125 219Q98 239 87 320Q126 278 125 219M185 91Q238 48 334 92Q270 84 185 91M216 99Q270 96 333 163Q275 148 216 99M165 116Q251 138 269 286Q233 193 165 116M235 168Q310 177 359 254Q282 220 235 168M71 51Q125 -8 229 9Q140 23 71 51M45 39Q26 112 -16 143L-12 75Z"/></g></svg>
+<svg class="foliage end" viewBox="0 0 360 380"><use href="#branch"/></svg>
+<main><header><h1>Color Sudoku</h1><div class="orn"><svg viewBox="0 0 54 30" fill="currentColor"><path d="M26 27Q20 6 0 7Q7 25 26 27M27 24Q16 12 27 0Q38 12 27 24M28 27Q34 6 54 7Q47 25 28 27"/></svg></div></header>
+<div id="frame"><div id="grid" role="group" aria-label="Sudoku board"></div></div>
+<section><div id="message" role="status"></div><div id="keys"></div>
+<nav><button class="action" id="undo">Undo</button><button class="action" id="hint">Hint</button><button class="action" id="symbols">Symbols</button></nav>
+<footer><button class="plain" id="help">How to play</button><button class="plain" id="fresh">New puzzle</button></footer></section></main>
+<div hidden id="overlay"><article role="dialog" aria-modal="true" aria-labelledby="heading"></article></div>
+<script>
+const $=id=>document.getElementById(id), grid=$('grid'), frame=$('frame'), keys=$('keys'),overlay=$('overlay')
+for(let i=0;i<4;i++){
+ const bar=document.createElement('div'),tie=document.createElement('div')
+ bar.className='rod';bar.style.transformOrigin='50% calc(var(--w) * .492)';bar.style.transform='rotate('+90*i+'deg)'
+ bar.innerHTML=[19,39,62,81].map(x=>'<i style="left:'+x+'%"></i>').join('')
+ tie.className='tie';tie.style.top=i>1?'94%':'0';tie.style.left=i%2?'94%':'0';frame.append(bar,tie)
+}
+frame.querySelectorAll('.tie').forEach(t=>frame.append(t))
+const names=['','Red','Orange','Yellow','Green','Blue','Indigo','Violet','Black','White']
+const colors=['','#d51e27','#ff7912','#ffda07','#169348','#0798ed','#352795','#bf43d3','#222122','#fff']
+const marks=['','M12 22L3 13C-4 4 7 -1 12 6C17 -1 28 4 21 13Z','M12 1L23 21H1Z','M12 0L15 8L24 9L17 15L19 24L12 19L5 24L7 15L0 9L9 8Z','M9 1H15V9H23V15H15V23H9V15H1V9H9Z','M12 0L23 12L12 24L1 12Z','M2 2H22V22H2Z','M12 1A11 11 0 1 0 23 14Q9 17 12 1','M1 9H23V15H1Z','M12 4A8 8 0 1 0 12.01 4']
+function icon(path){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+path+'"/></svg>'}
+for(const [id,d] of Object.entries({undo:'M9 4L3 10L9 16M3 10H14Q22 10 21 20',hint:'M9 18H15M10 22H14M9 15C9 12 5 12 5 8A7 7 0 1 1 19 8C19 12 15 12 15 15Z',symbols:'M7 2L13 12H1ZM13 14H22V23H13ZM6 15A4 4 0 1 0 6.01 15Z'}))$(id).insertAdjacentHTML('afterbegin',icon(d))
+const ids=Array.from({length:81},(_,i)=>i),row=i=>Math.floor(i/9),col=i=>i%9,box=i=>Math.floor(i/27)*3+Math.floor(col(i)/3)
+const peers=ids.map(i=>ids.filter(j=>j!==i&&(row(i)==row(j)||col(i)==col(j)||box(i)==box(j))))
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function singles(a){a=a.slice();let changed=true;while(changed){changed=false;for(let i of ids)if(!a[i]){
+let mask=1022;for(let j of peers[i])mask&=~(1<<a[j]);if(mask&&!(mask&(mask-1))){a[i]=Math.log2(mask);changed=true}
+}}return !a.includes(0)}
+function make(count){
+const three=()=>shuffle([0,1,2]), order=()=>three().reduce((a,x)=>a.concat(three().map(y=>3*x+y)),[])
+const r=order(),c=order(),nums=shuffle([1,2,3,4,5,6,7,8,9])
+const solution=ids.map(i=>nums[(r[row(i)]*3+Math.floor(r[row(i)]/3)+c[col(i)])%9])
+const start=solution.slice();let left=81
+for(let i of shuffle(ids)){start[i]=0;if(!singles(start))start[i]=solution[i];else if(--left===count)break}
+return {start,solution,board:start.slice(),moves:[],symbols:false}}
+let game,selected=-1,saveOK=true
+try{game=JSON.parse(localStorage.getItem('bambooV1'))}catch(e){}
+if(!game)game=make(43)
+function gem(n){return '<span class="gem '+(n===9?'white':'')+'" style="--c:'+colors[n]+';color:'+([2,3,9].includes(n)?'#322115':'white')+'">'+(game.symbols?'<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>':'')+'</span>'}
+function button(parent,fn){let b=document.createElement('button');b.onclick=fn;parent.append(b);return b}
+const cells=ids.map(i=>button(grid,()=>{selected=i;draw()}))
+const palette=names.slice(1).map((n,i)=>button(keys,()=>place(i+1)))
+button(keys,()=>place(0)).innerHTML=icon('M3 14L14 3L22 11L12 21H10ZM9 8L17 16M12 21H22')+'Erase'
+for(let b of keys.children)b.className='key'
+function draw(msg){
+try{localStorage.setItem('bambooV1',JSON.stringify(game))}catch(e){saveOK=false}
+const {start,board,moves,solution}=game
+cells.forEach((b,i)=>{
+ const n=board[i]
+ b.innerHTML=n?gem(n):''
+ b.className=(i===selected?'chosen':selected>=0&&(row(i)==row(selected)||col(i)==col(selected))?'line':'')+(n&&!start[i]?' mine':'')
+ b.setAttribute('aria-label','Row '+(row(i)+1)+', column '+(col(i)+1)+', '+(names[n]||'empty')+(start[i]?', fixed':''))
+ b.setAttribute('aria-pressed',i===selected)
+})
+palette.forEach((b,i)=>b.innerHTML=gem(i+1)+names[i+1])
+$('symbols').setAttribute('aria-pressed',game.symbols)
+$('undo').disabled=!moves.length
+let won=board.every((n,i)=>n===solution[i])
+$('hint').disabled=won
+$('message').textContent=won?'Beautifully done! Puzzle solved.':msg||(!board.includes(0)?'Some colors need changing. Tap Hint.':selected<0?'Tap an empty square, then a color.':start[selected]?names[board[selected]]+' is fixed. Tap an empty square.':board[selected]?names[board[selected]]+' — choose another color or erase.':'Choose a color below.')
+}
+function place(n,hint=false){
+let i=selected
+if(i<0||game.start[i])return draw('Tap an empty square first.')
+if(n&&peers[i].some(j=>game.board[j]===n))return draw(names[n]+' is already in this row, column or box.')
+if(n!==game.board[i]){game.moves.push([i,game.board[i]]);game.board[i]=n}
+selected=-1;draw(hint?'Hint added. Tap Undo to take it back.':undefined)
+}
+$('undo').onclick=()=>{const [i,n]=game.moves.pop();game.board[i]=n;selected=i;draw()}
+$('symbols').onclick=()=>{game.symbols=!game.symbols;draw()}
+$('hint').onclick=()=>{
+let bad=ids.find(i=>game.board[i]&&game.board[i]!==game.solution[i])
+if(bad!==undefined){selected=bad;return draw('This square needs '+names[game.solution[bad]]+'. Erase it or change it.')}
+if(selected<0||game.board[selected])selected=game.board.indexOf(0)
+place(game.solution[selected],true)
+}
+let previous
+function closePanel(){overlay.hidden=true;document.querySelector('main').removeAttribute('inert');previous.focus()}
+function panel(title,body,options){
+previous=document.activeElement
+const a=overlay.firstElementChild
+a.innerHTML='<h2 id="heading">'+title+'</h2>'+body
+for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)action()});b.textContent=label;b.className='action'}
+document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
+}
+$('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28][i]);game.symbols=symbols;selected=-1;draw()}]).concat([['Keep playing']]))
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. A little brown dot marks your moves. Tap one to change or erase it.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
+draw()
+</script></body></html>

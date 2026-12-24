@@ -27,6 +27,8 @@ button:focus-visible{outline:3px solid #155d83;z-index:4}
 #grid button:nth-child(n+19):nth-child(-n+27),#grid button:nth-child(n+46):nth-child(-n+54){border-bottom:4px solid #63442c}
 #grid button:nth-child(n+73){border-bottom:none}
 .line{background:#ffeda0;box-shadow:inset 0 0 6px #ad741145}
+.conflict{background:#ffd1ae;box-shadow:inset 0 0 0 3px #99260b}
+.conflict:before{content:"!";position:absolute;top:0;left:0;z-index:1;color:white;background:#8c2009;border-radius:50%;width:1.15em;font:bold clamp(14px,1.5vw,20px)/1.15 Arial}
 .chosen{background:#ffdb72;box-shadow:inset 0 0 0 3px #6c380b}
 .gem{display:block;width:74%;height:74%;border-radius:50%;position:relative;background:radial-gradient(ellipse at 35% 17%,#ffffff70,transparent 37%),radial-gradient(circle at 48% 35%,var(--c) 38%,#0003 100%),var(--c);box-shadow:inset 0 -3px 4px #0003,inset 0 2px 2px #fff8,0 2px 3px #35190750,0 0 0 1px #462b1670;pointer-events:none}
 .white{background:linear-gradient(145deg,white 52%,#dfded8);box-shadow:inset 0 -2px 3px #0002,0 0 0 2px #807764,0 2px 4px #462b1640}
@@ -87,9 +89,83 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(M
 function singles(a){a=a.slice();let changed=true;while(changed){changed=false;for(let i of ids)if(!a[i]){
 let mask=1022;for(let j of peers[i])mask&=~(1<<a[j]);if(mask&&!(mask&(mask-1))){a[i]=Math.log2(mask);changed=true}
 }}return !a.includes(0)}
+// Digits are clues. Letters a–i encode the remaining solution colors.
+// These boards require more than naked and hidden singles.
+const experts=`1ebidh3g6df32egi1897hf3abed6i1g8bdc5cdgaiefh2bhecfd1iggb65achd9haid7fe235c4hb9gfa
+gch462aeiaidhgecf2fb5ca9d87cdgib68a521ie8cg46hefgd1bic9h3bedfg14fba9ge3hegafchi2d
+ief72c1dh1hd5ifc2gg3bad8fe9bd3iae8gffgehc2diahai67db355bgdf1ih3d6hcei7abci128g5f4
+a43fgbh5iih75adfb3b56hc9gda8aidegbcfegb3i6da8cf4bh1i7eg2hafeci4fie74ca8bdc192hef7
+fb9deha3g8c5iga6bdadg23fiehc1f74b8ieie2ha3d7fghdfie2ace9hc2dgf1b6ca87ed94g15fichb
+7i53h2f1d1h35f4b7ifbdig18ceda97bec6hc5ghifadbh62dac9eged1bchgifbgfa5i48ci3hfd7e2a
+g8feabd3ie32idgh1f4aic6hegb6icg24ah5beghc16idad8fiecb7hgda5ibf3cb1d7f9ehi65bh37da
+f437abi8eh956cda2g2agi8efcdicahdgbef4e2a6icghg8fb5cda912i4g85fcefhcia7db3gde2fhi1
+i8g5cfdabda5gbic6hfcbh14ei7hd1f7eib3ebfciag843gidh2aef1i3b6g8de2e89d3fg1g6daehbci
+ag25f89cdh43gaib6efe9cd21hgdchfie72a7afb8dei3biea7c6dhc8aib7def5bg43fha9ifdhe1cgb
+a72fce4ihfchg9d1eb5ida8bfgcib5hdg3afg4f5a328ic8aibfgdede3b78if12fideah3gha7c6i52d
+5b6agh9cd7ahi4cf5bdcief2ghacigf84a2eh4e7bacifaf23eid78ih1dc52fgbg38afed9f5db9ghac
+2caehif4gigh2d6eca56dg1ch9bd1gfcb9h5h2c4i57af6eih7adbca8fc5dbgig9e12h3fdcdb9fg1e8
+eb3d7fah9afg8bi4ecdi81e3g2f3aeb6dighbd6ihgec1h7ica5f4278a5i2cfdi5dfchb1gfcb74ahie
+a58dcbg96cf7ihed1bdbifgahc5i3f2ade8ghdb3e7ifagaeh6i3b46i174c2ehegcab86di2hdeifag3
+38fb9dagedgah65cbi2ei3agd8679eabcfdhhd3eg6i1bafb9dhe3g5a4f8bgi3f2gdc9he1ich7ea2fd
+3gia4heb6dh5b7f91cbafiecghd13768bdi5fe8g9dacbibdca5hfg74c8ba6eihibefgcda5614ci2g8
+hdb3eag9fec1ifgdb8i67hbdeacg2h4i61cefaeg3bhdi3id1hef72bgifd8c5adef21cihg1h35gib64
+9c8fb7adeefga3dh2i12d8iefgcce2daf7ihh7f9ecb1d4iabgh356ghicdb56aba3ef9dh7f4egh1icb
+g1ie2cf4hedh6gibca3b6d81ge92iacf5hgd8c5g4ba96f7diaheb3afcbe4ihg9eghcfda2482a9gcfe
+ca4bh5if72feic78417hid16cb5heag9b4cfi4g36ae8bfcbedha7i5ifh2cgad1g8f54bicd2cagifeh
+83a6ib5dg6egchd1ibi2d17ech6bg5dfaic84ahib3fgec9fgehd21a8iec7bfdef2h4igac7dcba685i
+c8d6eg91b1e9bhdc7fg2faci8ed69agb5dch2ce8d16igh4gifcab5eah37fb4iigbda8ef34fc59b7ha
+fb9caehgd4ae8gic6b73hbf49eaieda23fh7cg1ehfb49h6bd9g5acbhgie14c6ai3fd87beedfg3bai8
+cge2ha96didhfg5cab6b1cideh7837dbfa59ea4hci2gfb9fe1gd38afb9e8gdcd5ig6chb1gh3adbf9e
+he3fi24gaiad7c5b6h6b7adhiecdgh36ae9baceibgfh429fhedc1gg4ib8fac5ef1dgch2i3hbe1i7df
+5bacihdfgc896gdbe1df7abeh93aid2h6c7ef58gcaibdbgce49ahfh1b4fgecii4fhe37abgce9a264h
+1db6hgic587fi3ed2aiecadbh7fcfa2eighde874acbfid29gfh1e3bcdhi6eaggaecb46i8f9h5gac42
+i3d8ae2fg2eg6cid8ah61g4beci1g2efh9dcfdeig3habcih12dge64hfb913geeai3h7fbdgbcdefai8
+g3db65h9ah9b7acf54fe1hi42gccgia82d6eabfdegic8edhfc91bgd65ig13hb2h3e46gaii1gcbhedf
+6bch7ed1iae94f3bghh7dbia6ce2c86a9ed7diegc2ah6gfa58d3ib5hgadf9bccdfi2hgea912ceg8f4
+af2c94eghdge8abic6i3h6ge1bdf5aichgd2gidbefcha2h3gd1f5i3bfah74iehd7e6i2ac519db3hf7
+3h7ab6edidaec8ib67f9bgdeah3hgida2cef2cdf5g9ahef1ich47bib85gd6c1a46hi3gbegecbfah9d
+e6hgi32dabagf4h5i34cib1efhga7dch6i2e82e9gadc6c9fd5b71hgh2afd3ei6echb9agdida53gh6b
+ab3587f9dh4fabicgeigecd62ah2h1gcdie6ef7ia2hd3dci865abg6e827adcicibde8gf1gadfic5hb
+9fdca5gh2h2egi46ca7a3fbheidaih4gf32eecg18bdf924feci8agc5ihda2g6fhb9egadcd7ab6ci5h
+i3db61e8gegadh39f26bheigd3ac156bihgddigh3eabf28f7adci5gd2i5hfaca69cd2geh8eca7fb4i
+5hd2i67accfigh1db5gbad3eihf9g3abd5f8ad8e6cbi725fig81cd6a2hegcd98ig34bfeadc5faihgb
+13fibdg58hdegf39abbgih1efd3g5bdcha963iafeg28df84ai2ecgeb8c7ad6i9acb4fhge46geh9c2a
+deacb86gi2hi1g6dec37fied8a27cb49aef891hefb3dgefdghcbiaad58cigbffi3bd7ah5h2g61eicd
+hiedb1gfc6ba93ghe4734e8f2ai3ef79badhigbhad6c5da8feci2gbfgc4i5haa8cbge49f5d91fhcgb
+ba96gcdh58edabi3f7f37edh2a9d7e2if8caah2d357ifi6cg8aedbci6he7ab4gdh9abf5cebacf4igh
+2a357hfidged9fcahbh6ia4bceg4hf2ag9ceig13he2df5cbf947ahc9edbf8g1648gcaebiabgh5id6c
+dhafcbe7i3egh49baf629a5g3dhi6c5ahg2dbaedgf9hc7d8bi3a6eai23fdhegeg4i8a6cbhcf7be4i1
+ba9e4hc6ggfc219hdee8dfgc2ia1dg8cf52ic9bde7fahh5fiba73d9ghafbd5cdb1cheig6fce7i4ahb
+faeghibc4d27af3ieh3h945bf1ged163ghb9gicba8dfeb6he9dcgaacd8be7i6he29gf1dci76cd1eh2
+7f45a3hibce2ghifdai8adb6ec7b9gceha6d8dc2f1i7e5afid72h3f7ehcb41idchai5g26ab9fgd3eh
+24ga3fhei3i1ge8bd6hf52dicgaa8febdi37gbi3h15fddecf9gahbfcbige41heahdfbg9ci74h1cfb5
+3f7ba5hdibea8i46gc9hd3fg1ebeg6dbi3ahachg5fi24dbi1hcef7g1eidhbcff9cegbd8a8426cag9e
+i7hfecd2ade3bah9gfabfi74ce8gc5a6ibhdf1bhdegc98dic2716e2hgeia6dce9dgcfh1b3fa482eig
+ie12hcdgf7f2i54achdc86ga9becb4hfige1fagd3ebhie8iga2cf4a9cebfhdgbg5adh6i3hdfci7e12
+eifadbc78g3dih5baf1h2gc694edecfiha2gb6ieagdhcha742cfe9cgeb61hidf4a8eig3bibhc7d5f1
+deb7a9cf8iahf4cgebcg62eh1i4e3i4gf2h18bdeia63gafghcbed9685ib7dacgdc1h5ibf29a3fdhge
+fb5h1igcdgc8bfdie1iadgce2fhhfgae34ib4ibfh7e1ca5349bfh7edfcbhagi37ied1hb62h197fcd5
+6agd9hbe3dibcg58afhce1fbgdi2hdf1cei7i51hb7c64gfced9ahb1ghi3fd25cdfb5ai7h52igh463a
+4ea3h7fbic782ifd1eibfd5aghcgcbi1hedfhfi54c2g1adegf2i3h5igac4h6b2hcf7ea9d6a48bice7
+d9cbfag58heai74fcb7f2hc5diai3dfa8ebgbg5cdiah6a86g529dcf19ebchg43dhai7b6eebg4hfc19
+d6ab39ehgi5cg4haf2hbgfaei34gi8aebf4c2dfcigh51caed8f72ia3i8fdbgefgd5b1ciheh2i7cd16
+d7cfhiba5abe4g3ih68fib1ecgdb3a54fgi8i46hb75cage8ciadf2chb7f41e95ad9chfbgfigaebh4c
+4e27cih16fahed2c9gcg961hbde8fdbgeic1gbca94e68aie3hf7b49ca45gfhbe86ibadgcbd7hfcaei
+hfb5c14gi3gdi6bh1e9aehgdf2ceiach6g4bdhc1b7iefgb6deic8a6di7a5bch13g2i8efd25hfdcai7
+1hf3gb54i7dc9aebfhei2h64gacb3da9hf5gig56dcah2fa825g3iddfa7c98beheg42fic1cbiehadg6
+cb79haedfda5g36bi8i8fbdec71fc48abi5ge7aficd822ihdega6cgdca6ihbe16ie2h7cdhebcg4f1i
+edba6i8cg7ac24hefiifhge3bd13i6hgdabeahgcb5fidd2e9a6c7h2e1figdhc6ci4hag52hg45cb91f`.split('\n')
 function make(count){
 const three=()=>shuffle([0,1,2]), order=()=>three().reduce((a,x)=>a.concat(three().map(y=>3*x+y)),[])
 const r=order(),c=order(),nums=shuffle([1,2,3,4,5,6,7,8,9])
+if(count==='expert'){
+ const seed=experts[Math.floor(Math.random()*experts.length)]
+ const transpose=Math.random()<0.5
+ const layout=ids.map(i=>seed[transpose?9*c[col(i)]+r[row(i)]:9*r[row(i)]+c[col(i)]])
+ const solution=layout.map(x=>nums[x<'a'?Number(x)-1:x.charCodeAt(0)-97])
+ const start=layout.map((x,i)=>x<'a'?solution[i]:0)
+ return {start,solution,board:start.slice(),moves:[],symbols:false}
+}
 const solution=ids.map(i=>nums[(r[row(i)]*3+Math.floor(r[row(i)]/3)+c[col(i)])%9])
 const start=solution.slice();let left=81
 for(let i of shuffle(ids)){start[i]=0;if(!singles(start))start[i]=solution[i];else if(--left===count)break}
@@ -103,14 +179,14 @@ const cells=ids.map(i=>button(grid,()=>{selected=i;draw()}))
 const palette=names.slice(1).map((n,i)=>button(keys,()=>place(i+1)))
 button(keys,()=>place(0)).innerHTML=icon('M3 14L14 3L22 11L12 21H10ZM9 8L17 16M12 21H22')+'Erase'
 for(let b of keys.children)b.className='key'
-function draw(msg){
+function draw(msg,blocked=[]){
 try{localStorage.setItem('bambooV1',JSON.stringify(game))}catch(e){saveOK=false}
 const {start,board,moves,solution}=game
 cells.forEach((b,i)=>{
  const n=board[i]
  b.innerHTML=n?gem(n):''
- b.className=(i===selected?'chosen':selected>=0&&(row(i)==row(selected)||col(i)==col(selected))?'line':'')+(n&&!start[i]?' mine':'')
- b.setAttribute('aria-label','Row '+(row(i)+1)+', column '+(col(i)+1)+', '+(names[n]||'empty')+(start[i]?', fixed':''))
+ b.className=(i===selected?'chosen':selected>=0&&peers[selected].includes(i)?'line':'')+(n&&!start[i]?' mine':'')+(blocked.includes(i)?' conflict':'')
+ b.setAttribute('aria-label','Row '+(row(i)+1)+', column '+(col(i)+1)+', '+(names[n]||'empty')+(start[i]?', fixed':'')+(blocked.includes(i)?', conflict':''))
  b.setAttribute('aria-pressed',i===selected)
 })
 palette.forEach((b,i)=>b.innerHTML=gem(i+1)+names[i+1])
@@ -120,10 +196,22 @@ let won=board.every((n,i)=>n===solution[i])
 $('hint').disabled=won
 $('message').textContent=won?'Beautifully done! Puzzle solved.':msg||(!board.includes(0)?'Some colors need changing. Tap Hint.':selected<0?'Tap an empty square, then a color.':start[selected]?names[board[selected]]+' is fixed. Tap an empty square.':board[selected]?names[board[selected]]+' — choose another color or erase.':'Choose a color below.')
 }
+function conflicts(i,n){return peers[i].filter(j=>game.board[j]===n)}
 function place(n,hint=false){
 let i=selected
 if(i<0||game.start[i])return draw('Tap an empty square first.')
-if(n&&peers[i].some(j=>game.board[j]===n))return draw(names[n]+' is already in this row, column or box.')
+if(n){
+ const blocked=conflicts(i,n)
+ if(blocked.length){
+  const areas=[]
+  if(blocked.some(j=>row(i)===row(j)))areas.push('row')
+  if(blocked.some(j=>col(i)===col(j)))areas.push('column')
+  if(blocked.some(j=>box(i)===box(j)))areas.push('3×3 box')
+  const last=areas.pop()
+  const where=areas.length?areas.join(', ')+' and '+last:last
+  return draw(names[n]+' is already in this '+where+'.',blocked)
+ }
+}
 if(n!==game.board[i]){game.moves.push([i,game.board[i]]);game.board[i]=n}
 selected=-1;draw(hint?'Hint added. Tap Undo to take it back.':undefined)
 }
@@ -131,7 +219,12 @@ $('undo').onclick=()=>{const [i,n]=game.moves.pop();game.board[i]=n;selected=i;d
 $('symbols').onclick=()=>{game.symbols=!game.symbols;draw()}
 $('hint').onclick=()=>{
 let bad=ids.find(i=>game.board[i]&&game.board[i]!==game.solution[i])
-if(bad!==undefined){selected=bad;return draw('This square needs '+names[game.solution[bad]]+'. Erase it or change it.')}
+if(bad!==undefined){
+ selected=bad
+ const needed=game.solution[bad]
+ if(conflicts(bad,needed).length)return draw('Tap Erase to clear this mistake, then tap Hint again.')
+ return draw('This square needs '+names[needed]+'. Tap that color.')
+}
 if(selected<0||game.board[selected])selected=game.board.indexOf(0)
 place(game.solution[selected],true)
 }
@@ -144,8 +237,8 @@ a.innerHTML='<h2 id="heading">'+title+'</h2>'+body
 for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)action()});b.textContent=label;b.className='action'}
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
-$('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28][i]);game.symbols=symbols;selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. A little brown dot marks your moves. Tap one to change or erase it.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;selected=-1;draw()}]).concat([['Keep playing']]))
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Yellow shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>A little brown dot marks your moves. Tap one to change or erase it.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
 draw()
 </script></body></html>

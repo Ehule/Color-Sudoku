@@ -65,6 +65,9 @@ article{color:#202d3c}
 .key,.action,.mode{color:#202020}
 #grid{background:#969696;border:0}
 #grid button:nth-child(n){border-color:#a5a5a5}
+#grid.noLines .alternate:not(.line):not(.chosen){background:#a5a5a5}
+#grid.noLines .chosen.empty{background:#646464}
+#grid.noLines .chosen.empty:before{display:none}
 #grid .line{background:#cbcbcb}
 #grid .chosen{background:#cbcbcb}
 #grid .chosen:before{box-shadow:inset 0 0 0 3px #444,inset 0 0 0 5px white}
@@ -239,7 +242,7 @@ const won=board.every((v,i)=>v===solution[i])
  const n=board[i]
  const marks=names.map((_,k)=>k).filter(k=>game.notes[i]&(1<<k))
  b.innerHTML=n?gem(n):marks.length?'<span class="marks">'+marks.map(k=>gem(k).replace('--c:', 'grid-row:'+Math.ceil(k/3)+';grid-column:'+((k-1)%3+1)+';--c:')).join('')+'</span>':''
- b.className=(i===selected?'chosen':selected>=0&&peers[selected].includes(i)?'line':'')+(n&&!start[i]?' mine':'')+(blocked.includes(i)?' conflict':'')
+ b.className=(i===selected?'chosen':selected>=0&&peers[selected].includes(i)?'line':'')+(n&&!start[i]?' mine':'')+(blocked.includes(i)?' conflict':'')+(!n?(box(i)%2?' empty alternate':' empty'):'')
  b.setAttribute('aria-label','Row '+(row(i)+1)+', column '+(col(i)+1)+', '+(names[n]||'empty')+(marks.length?', notes '+marks.map(k=>names[k]).join(', '):'')+(start[i]?', fixed':'')+(blocked.includes(i)?', conflict':''))
  b.setAttribute('aria-pressed',i===selected)
 })
@@ -318,7 +321,7 @@ for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)ac
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
 $('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;game.notes=Array(81).fill(0);pencil=false;selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Use Hide lines for a seamless grid. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Tap Hide lines to distinguish the 3×3 boxes by alternating gray shades. The dark square is your selection. Tap Show lines to switch back. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
 draw()
 </script></body></html>

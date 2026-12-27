@@ -7,17 +7,12 @@ main{position:relative;display:grid;grid-template-columns:var(--w) min(36vw,440p
 header,section{text-align:center}section{align-self:start}
 h1{font-weight:650;font-size:clamp(38px,4.6vw,64px);letter-spacing:-.05em;margin:0;white-space:nowrap}
 #frame{grid-area:1/1/3/2;width:var(--w);height:var(--w);align-self:center}
-#grid{width:100%;height:100%;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr);background:#e0e6ec;border:3px solid #26323d}
+#grid{width:100%;height:100%;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr);background:#969696;border:0}
 button{appearance:none;-webkit-appearance:none;border-radius:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:0;border:none;background:none;position:relative;min-width:0;min-height:0}
 button:focus-visible{outline:3px solid #155d83;z-index:4}
-#grid button{border-right:2px solid #8d99a6;border-bottom:2px solid #8d99a6}
-#grid button:nth-child(3n){border-right:4px solid #26323d}
-#grid button:nth-child(9n){border-right:none}
-#grid button:nth-child(n+19):nth-child(-n+27),#grid button:nth-child(n+46):nth-child(-n+54){border-bottom:4px solid #26323d}
-#grid button:nth-child(n+73){border-bottom:none}
 .line{background:#fff1ad}
 .chosen{background:#ffdb64}
-.chosen:before,.conflict:before{content:"";position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 0 3px #152233,inset 0 0 0 5px white;pointer-events:none}
+.chosen:before,.conflict:before{content:"";position:absolute;z-index:2;pointer-events:none}
 .conflict:before{content:"!";background:#a81e14;color:white;inset:1px auto auto 1px;border:2px solid white;box-shadow:0 0 0 1px #8d110b;border-radius:50%;width:1.15em;font:bold clamp(14px,1.5vw,20px)/1.15 Arial}
 .gem{display:block;width:100%;height:100%;position:relative;background:var(--c);pointer-events:none}
 .white{box-shadow:inset 0 0 0 3px #8392a1}
@@ -57,24 +52,26 @@ h1{font-size:clamp(34px,5vw,46px);margin-bottom:9px}
 .orn{display:none}#message{min-height:2.4em;margin:3px 0;font-size:17px}
 .key{height:66px;font-size:15px}#keys{gap:10px}nav{margin:14px 0 4px}.action{min-height:44px}
 }
-@media(max-width:510px){#keys{gap:9px 5px}.key{font-size:14px;height:61px}.plain{font-size:14px}.action{font-size:16px}nav{gap:6px}#grid button{border-width:1px}.action svg{width:18px}}
+@media(max-width:510px){#keys{gap:9px 5px}.key{font-size:14px;height:61px}.plain{font-size:14px}.action{font-size:16px}nav{gap:6px}.action svg{width:18px}}
 @media(min-aspect-ratio:11/10) and (min-width:851px) and (max-height:570px){.orn{display:none}h1{font-size:36px}nav{margin:14px 0 5px}}
 @media(max-width:520px){.mode{margin-bottom:10px}.key{font-size:13px}.action svg{display:none}.marks{inset:6%}}
 
 body,.plain{color:white}
 article{color:#202d3c}
 .key,.action,.mode{color:#202020}
-#grid{background:#969696;border:0}
-#grid button:nth-child(n){border-color:#a5a5a5}
+/* Each shared edge is painted once, inside an empty cell. */
+#grid:not(.noLines) .empty{border:1px solid #a5a5a5}
+#grid:not(.noLines) .sharedTop{border-top:0}
+#grid:not(.noLines) .sharedLeft{border-left:0}
 #grid.noLines .alternate:not(.line):not(.chosen){background:#a5a5a5}
-#grid.noLines .chosen.empty{background:#646464}
-#grid.noLines .chosen.empty:before{display:none}
+#grid .chosen.empty{background:#646464}
+#grid .chosen.empty:before{display:none}
 #grid .line{background:#cbcbcb}
 #grid .chosen{background:#cbcbcb}
-#grid .chosen:before{box-shadow:inset 0 0 0 3px #444,inset 0 0 0 5px white}
+#grid .chosen:not(.empty):before{width:13%;height:13%;border-radius:50%;background:white;box-shadow:0 0 0 2px #222;top:10%;right:10%}
 #grid button>.white{box-shadow:none}
 #grid .mine:after{display:none}
-#grid.noLines button:nth-child(n),#grid.clean button:nth-child(n){border:0}
+
 #grid.clean button:before,#grid.clean svg{display:none}
 #grid.clean button{outline:0}
 body.art main{display:block;padding:0;--w:min(88vw,88vh);--w:min(88vw,88svh)}
@@ -248,6 +245,10 @@ const won=board.every((v,i)=>v===solution[i])
  const marks=names.map((_,k)=>k).filter(k=>game.notes[i]&(1<<k))
  b.innerHTML=n?gem(n):marks.length?'<span class="marks">'+marks.map(k=>gem(k).replace('--c:', 'grid-row:'+Math.ceil(k/3)+';grid-column:'+((k-1)%3+1)+';--c:')).join('')+'</span>':''
  b.className=(i===selected?'chosen':selected>=0&&peers[selected].includes(i)?'line':'')+(n&&!start[i]?' mine':'')+(blocked.includes(i)?' conflict':'')+(!n?(box(i)%2?' empty alternate':' empty'):'')
+ if(!n){
+  if(row(i)>0&&!board[i-9])b.className+=' sharedTop'
+  if(col(i)>0&&!board[i-1])b.className+=' sharedLeft'
+ }
  b.setAttribute('aria-label','Row '+(row(i)+1)+', column '+(col(i)+1)+', '+(names[n]||'empty')+(marks.length?', notes '+marks.map(k=>names[k]).join(', '):'')+(start[i]?', fixed':'')+(blocked.includes(i)?', conflict':''))
  b.setAttribute('aria-pressed',i===selected)
 })
@@ -328,7 +329,7 @@ for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)ac
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
 $('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;game.notes=Array(81).fill(0);entryMode='fill';selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Tap Hide lines to distinguish the 3×3 boxes by alternating gray shades. The dark square is your selection. Tap Show lines to switch back. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Only empty squares have thin lines. Tap Hide lines to distinguish the 3×3 boxes by alternating gray shades. The dark square is your selection. Tap Show lines to switch back. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
 draw()
 </script></body></html>

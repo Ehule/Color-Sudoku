@@ -1,4 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Color Sudoku • Palette study</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#272728;display:grid;place-items:center;height:100vh;height:100dvh}main{width:min(100vw,133.4vh);width:min(100vw,133.4dvh);touch-action:none;user-select:none;-webkit-user-select:none}svg{width:100%;height:auto;display:block;font-family:Inter,system-ui,sans-serif}text{pointer-events:none}rect[data-pick],rect[data-action],main.solved{cursor:pointer}rect[data-slider]{cursor:ew-resize}</style></head><body><main aria-label="Color Sudoku palette study"></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Color Sudoku • Palette study</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{background:#252527;color:#faf9f6;margin:0;font:16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,430px);gap:3vw;max-width:calc(100vh + 450px);padding:16px 3vw 32px;margin:auto}
+header,.row,label,nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-.04em}h2{font-size:21px}p,small,summary{color:#cfced2;line-height:1.45}small{font-size:15px}
+button,select{font:inherit;color:inherit;border:none;background:#3d3d42;border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover{filter:brightness(1.15)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#view{background:#faf8f1;color:#212123;font-weight:600}
+section{align-self:start;position:sticky;top:10px;width:100%;max-width:calc(100vh - 150px);margin:auto auto 0;align-self:start;margin-top:0}
+#board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);width:100%;aspect-ratio:1;margin:14px 0;overflow:hidden}
+#board button{border-radius:0;padding:0;min-height:0;min-width:0;filter:none}#board button:focus-visible{outline-offset:-4px}
+#swatches{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:13px 0}
+#swatches button{border-radius:4px;padding:0;min-width:0;height:49px}
+[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+input{display:block;width:100%;margin:0;height:32px;cursor:pointer;background:transparent;appearance:none;-webkit-appearance:none}
+input::-webkit-slider-runnable-track{height:10px;border-radius:8px;background:var(--gradient)}
+input::-webkit-slider-thumb{-webkit-appearance:none;background:var(--thumb);width:25px;height:25px;border:4px solid white;border-radius:50%;margin-top:-8px;box-shadow:0 0 0 1px #333}
+input::-moz-range-track{height:10px;border-radius:8px;background:var(--gradient)}
+input::-moz-range-thumb{background:var(--thumb);width:18px;height:18px;border:4px solid white;border-radius:50%}
+label{margin-top:4px;color:#dedde1}output{color:white}
+article{margin-top:14px;padding-top:12px;border-top:1px solid #525256}
+select{width:100%;margin:10px 0;font-size:17px}#mean{font-size:29px;letter-spacing:-.04em}
+#stats .row{min-height:32px}.pair{display:flex;align-items:center;gap:0}.pair b{width:24px;height:24px}.pair span{min-width:77px;text-align:right}
+#context{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 4px}#context div{text-align:center}i{height:100px;display:grid;place-items:center;margin-bottom:6px}em{width:42px;height:42px}
+summary{cursor:pointer;padding:10px 0}details p{margin-bottom:12px}
+body.art{overflow:hidden}body.art #board{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);width:min(100vw,100dvh);height:min(100vw,100vh);height:min(100vw,100dvh);z-index:5;box-shadow:0 0 0 150vmax #252527}
+body.art section{position:static}body.art aside,body.art header,body.art nav,body.art section>small{display:none}
+@media(max-width:1100px) and (orientation:portrait),(max-width:700px){
+ main{display:block;padding:12px 4vw 26px;max-width:720px}section{position:static;max-width:none;margin-bottom:18px}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{border:0;padding:0;margin:0}#context i{height:80px}}
+@media(max-width:620px){aside{display:block}article{margin-top:16px}nav small{font-size:13px}button{padding:0 10px}#swatches{gap:4px}}
+body.art #board{background:#252527} </style></head><body>
+<main><section><header><h1>Color Sudoku</h1><button id="view">View artwork</button></header>
+<div id="board" aria-label="Palette study board"></div>
+<nav><button id="toggle">Show solution</button><small id="count"></small></nav>
+<small>Tap a color to edit every matching square.</small></section>
+<aside><div><header><h2>Palette</h2><button id="reset">Reset colors</button></header>
+<div id="swatches"></div>
+<div class="row"><strong id="slot"></strong><small id="hex"></small></div>
+<label for="h">Hue <output></output></label><input type="range" id="h" max="360">
+<label for="s">Saturation <output></output></label><input type="range" id="s" max="100">
+<label for="l">Lightness <output></output></label><input type="range" id="l" max="100">
+</div>
+<article><h2>Color relationships</h2>
+<select aria-label="Measurement system" id="metric">
+<option value="de">Perceptual difference · CIEDE2000</option>
+<option value="light">Lightness · CIELAB</option>
+<option value="chroma">Chroma · CIELAB</option>
+<option value="hue">Hue angle · CIELCh</option>
+<option value="freq">Shared edges · Frequency</option></select>
+<div class="row"><span id="caption">Board average</span><strong id="mean"></strong></div>
+<div id="stats"></div>
+<div id="context"></div><small>Same center color, two neighboring colors.</small>
+<details><summary>How to read these numbers</summary>
+<p id="explain"></p>
+<p>Each side shared by two colored squares counts once. Gray gaps and diagonals are skipped. The average gives more weight to pairs that touch more often. Frequency counts palette slots, even if you make them the same color. Ties show one example.</p>
+<p>The two center squares show your selected color against two of its neighbors. The readings compare each center with its surround. Notice how the centers can look different even though they are identical.</p>
+<p>Measurements use sRGB and the D65 white point. Slider values use HSL. The readings describe differences and placement, without predicting how pleasing a combination will feel.</p>
+</details></article></aside></main><script>
 const seed='1ebidh3g6df32egi1897hf3abed6i1g8bdc5cdgaiefh2bhecfd1iggb65achd9haid7fe235c4hb9gfa'
 const sol=[...seed].map(c=>Number(c)||c.charCodeAt(0)-96)
 const palette=['','#ff4234','#ff881c','#ffdb26','#13c48a','#16befe','#2545d9','#f53188','#111216','#fff5df']
@@ -13,73 +70,117 @@ function color(h,s,l){
  let a=s*Math.min(l,1-l)
  return '#'+[0,8,4].map(n=>{let k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')
 }
-function render(solved=false,pick=2,pal=palette,values=hsl(pal[pick])){
-let W=1366,H=1024,fg='#faf9f6',soft='#c5c5c8',line='#505055'
-let s='<svg xmlns="http://www.w3.org/2000/svg" width="1366" height="1024" viewBox="0 0 1366 1024" font-family="Inter, sans-serif">'
-function rect(x,y,w,h,c,r=0,extra=''){s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" '+extra+'/>'}
-function text(x,y,t,size=20,c=fg,weight=400,align='start'){s+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+c+'" font-weight="'+weight+'" text-anchor="'+align+'">'+t+'</text>'}
-function dot(x,y,r,c){s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'}
-rect(0,0,W,H,'#272728')
-let step=solved?113:96,x0=solved?174:44,y0=solved?3:88
-s+='<g shape-rendering="crispEdges">'
-sol.forEach((n,i)=>{
- let r=i/9|0,c=i%9,blank=!solved&&gaps.includes(i)
- rect(x0+step*c,y0+step*r,step,step,blank?((Math.floor(r/3)+Math.floor(c/3))%2?'#a5a5a5':'#969696'):pal[n],0,blank?'':'data-pick="'+n+'"')
-})
-s+='</g>'
-if(solved)return s+'</svg>'
-text(44,55,'Color Sudoku',34,fg,600)
-text(908,53,'Expert   ·   '+(81-gaps.length)+' of 81',20,soft,500,'end')
-text(44,994,'Tap a color on the board to edit all its matching squares.',19,soft)
-let x=958,w=364
-text(x,114,'Palette',37,fg,600)
-text(x+w,111,'Reset',20,soft,500,'end')
-rect(1242,70,90,62,'none',0,'pointer-events="all" data-action="reset"')
-text(x,156,'Choose a color to adjust.',20,soft)
-for(let i=1;i<=9;i++){
- let xx=x+((i-1)%5)*74,yy=183+Math.floor((i-1)/5)*77
- if(i===pick)rect(xx-5,yy-5,70,70,'none',7,'stroke="white" stroke-width="3"')
- rect(xx,yy,60,60,pal[i],3,'data-pick="'+i+'"')
+const rad=Math.PI/180
+function lab(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(t=>{let n=parseInt(t,16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4})
+ const f=n=>n>(6/29)**3?Math.cbrt(n):n*841/108+4/29
+ const x=f((.4124564*r+.3575761*g+.1804375*b)/.95047)
+ const y=f(.2126729*r+.7151522*g+.072175*b)
+ const z=f((.0193339*r+.119192*g+.9503041*b)/1.08883)
+ return [116*y-16,500*(x-y),200*(y-z)]
 }
-rect(x,348,w,1,line)
-text(x,392,names[pick],25,fg,600)
-text(x+w,391,pal[pick].toUpperCase(),20,soft,500,'end')
-let [h,sat,l]=values
-let tracks=[Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['#000000',color(h,sat,50),'#ffffff']]
-tracks.forEach((colors,j)=>{
- let yy=440+84*j
- text(x,yy,['Hue','Saturation','Lightness'][j],19,soft,500)
- text(x+w,yy,Math.round(values[j])+(j?'%':'°'),19,fg,500,'end')
- s+='<defs><linearGradient id="g'+j+'">'+colors.map((c,k)=>'<stop offset="'+(100*k/(colors.length-1))+'%" stop-color="'+c+'"/>').join('')+'</linearGradient></defs>'
- rect(x,yy+21,w,13,'url(#g'+j+')',6)
- let pos=x+w*values[j]/(j?100:360)
- dot(pos,yy+27.5,15,'#202020');dot(pos,yy+27.5,13,'white');dot(pos,yy+27.5,9,j===0?color(h,100,50):pal[pick])
- rect(x-8,yy+5,w+16,46,'none',0,'pointer-events="all" data-slider="'+j+'"')
-})
-rect(x,681,w,1,line)
-text(x,723,'Color in context',23,fg,600)
-let adjacent=sol.flatMap((n,i)=>n===pick?[i-1,i+1,i-9,i+9].filter(k=>k>=0&&k<81&&(Math.abs(k-i)===9||Math.floor(k/9)===Math.floor(i/9))).map(k=>sol[k]):[])
-let surrounds=[6,7,4,3,5,1,8,9,2].filter(n=>n!==pick&&adjacent.includes(n)).slice(0,2)
-surrounds.forEach((n,j)=>{let xx=x+182*j;rect(xx,744,182,121,pal[n]);rect(xx+66,779,50,50,pal[pick])})
-text(x,895,'Both centers are identical.',18,soft)
-rect(x,929,w,62,'#f8f6ef',10)
-text(x+w/2,968,'View solved board',21,'#232325',600,'middle')
-rect(x,929,w,62,'none',0,'pointer-events="all" data-action="solve"')
-return s+'</svg>'
+const angle=(a,b)=>(Math.atan2(b,a)/rad+360)%360
+const chroma=([l,a,b])=>Math.hypot(a,b)
+function de([l,a,b],[m,d,e]){
+ const ratio=c=>Math.sqrt(c**7/(c**7+25**7))
+ const g=.5*(1-ratio((Math.hypot(a,b)+Math.hypot(d,e))/2))
+ a*=1+g;d*=1+g
+ const c=Math.hypot(a,b),k=Math.hypot(d,e),h=angle(a,b),j=angle(d,e)
+ const dh=!c||!k?0:Math.abs(j-h)<=180?j-h:j-h+(j<h?360:-360)
+ const H=!c||!k?h+j:Math.abs(h-j)<=180?(h+j)/2:(h+j+(h+j<360?360:-360))/2
+ const C=(c+k)/2,L=((l+m)/2-50)**2,cos=t=>Math.cos(t*rad)
+ const T=1-.17*cos(H-30)+.24*cos(2*H)+.32*cos(3*H+6)-.20*cos(4*H-63)
+ const dl=(m-l)/(1+.015*L/Math.sqrt(20+L)),dc=(k-c)/(1+.045*C)
+ const du=2*Math.sqrt(c*k)*Math.sin(dh*rad/2)/(1+.015*C*T)
+ const rt=-2*ratio(C)*Math.sin(60*rad*Math.exp(-(((H-275)/25)**2)))
+ return Math.sqrt(dl*dl+dc*dc+du*du+rt*dc*du)
 }
-let root=document.querySelector('main'),pal=palette.slice(),pick=2,solved=false,drag=null,v=hsl(pal[pick])
-function draw(){root.innerHTML=render(solved,pick,pal,v);root.classList.toggle('solved',solved)}
-function slide(e){let rect=root.getBoundingClientRect();v[drag]=Math.max(0,Math.min(1,((e.clientX-rect.left)*1366/rect.width-958)/364))*(drag?100:360);pal[pick]=color(...v);draw()}
-root.onpointerdown=e=>{
- if(solved){solved=false;draw();return}
- let d=e.target.dataset
- if(d.pick){pick=+d.pick;v=hsl(pal[pick]);draw()}
- if(d.action==='reset'){pal=palette.slice();pick=2;v=hsl(pal[pick]);draw()}
- if(d.action==='solve'){solved=true;draw()}
- if(d.slider!==undefined){root.setPointerCapture(e.pointerId);drag=+d.slider;slide(e)}
+function edges(full){
+ const pairs=[]
+ for(let a=1;a<=9;a++)for(let b=a+1;b<=9;b++)pairs.push({a,b,n:0})
+ sol.forEach((a,i)=>{
+  for(const j of [i+1,i+9]){
+   if(j>=81||(j===i+1&&j%9===0)||(!full&&(gaps.includes(i)||gaps.includes(j))))continue
+   const b=sol[j]
+   pairs.find(p=>p.a===Math.min(a,b)&&p.b===Math.max(a,b)).n++
+  }
+ })
+ return pairs
 }
-root.onpointermove=e=>{if(drag!==null)slide(e)}
-root.onpointercancel=root.onpointerup=root.onlostpointercapture=()=>{drag=null}
-document.onkeydown=e=>{if(e.key==='Escape'){solved=false;draw()}}
+const tables=[edges(false),edges(true)]
+const systems={
+ de:[' ΔE₀₀',de,'CIEDE2000 estimates how different two colors look. Zero means identical. Larger values indicate greater difference.'],
+ light:[' L*',(a,b)=>Math.abs(a[0]-b[0]),'The gap between two lightness values, from black (0) to white (100).'],
+ chroma:[' C*',(a,b)=>Math.abs(chroma(a)-chroma(b)),'Difference in distance from neutral gray in Lab space. Two vivid colors can have very similar chroma.'],
+ hue:['°',(a,b)=>{if(Math.min(chroma(a),chroma(b))<1)return null
+ const t=Math.abs(angle(a[1],a[2])-angle(b[1],b[2]));return Math.min(t,360-t)},'The shorter arc around the Lab hue circle. Opposite hues are 180° apart. Near-neutral colors (C* below 1) have unstable hue and are excluded.'],
+ freq:['×',null,'How often each pair touches. Recoloring preserves the arrangement. Switch between puzzle and solution to change the counts. The average includes all 36 possible pairs.']
+}
+const $=id=>document.getElementById(id)
+let pal=palette.slice(),pick=2,v=hsl(pal[pick]),full=false,art=false
+const inputs=['h','s','l'].map($)
+function choose(n){pick=n;v=hsl(pal[n]);draw()}
+function exit(){art=false;document.body.classList.remove('art');draw();$('view').focus({preventScroll:true})}
+function button(parent,callback){
+ const el=document.createElement('button');el.onclick=callback;$(parent).append(el);return el
+}
+const cells=sol.map(n=>button('board',()=>art?exit():choose(n)))
+const swatches=names.map((_,i)=>i&&button('swatches',()=>choose(i)))
+function measure(){
+ const mode=$('metric').value,[unit,fn,help]=systems[mode],freq=!fn
+ const labs=pal.map(c=>c&&lab(c))
+ const pairs=tables[+full].map(p=>({...p,val:freq?p.n:fn(labs[p.a],labs[p.b])}))
+ const total=ps=>ps.reduce((s,p)=>s+p.n,0)
+ const valid=pairs.filter(p=>p.n&&p.val!==null),n=total(valid),all=total(pairs)
+ const avg=ps=>ps.reduce((s,p)=>s+p.n*p.val,0)/total(ps)
+ const fmt=x=>Number.isFinite(x)?x.toFixed(1)+unit:'—'
+ $('explain').textContent=help
+ $('caption').textContent=freq?'Average per pair':'Board average'
+ $('mean').textContent=fmt(freq?all/36:avg(valid))
+ $('count').textContent=(full?81:81-gaps.length)+' squares · '+all+' of 144 edges'
+ const byValue=valid.slice().sort((p,q)=>q.val-p.val)
+ const most=pairs.slice().sort((p,q)=>q.n-p.n)[0]
+ const neighbors=pairs.filter(p=>p.n&&(p.a===pick||p.b===pick))
+ const local=neighbors.filter(p=>p.val!==null)
+ function row(title,p,value){
+  const chips=p?[p.a,p.b].map(i=>'<b title="'+names[i]+' '+pal[i]+'" style="background:'+pal[i]+'"></b>').join(''):''
+  return '<div class="row">'+title+'<div class="pair">'+chips+'<span>'+value+'</span></div></div>'
+ }
+ $('stats').innerHTML=(freq?row('Selected color',null,total(local)+' edges')+row('Pairs present',null,valid.length+' / 36')+row('Least frequent',pairs.find(p=>p.n===Math.min(...pairs.map(q=>q.n))),Math.min(...pairs.map(q=>q.n))+'×'):
+ row('Selected average',null,fmt(avg(local)))+row('Largest gap',byValue[0],fmt(byValue[0]?.val))+row('Smallest gap',byValue[byValue.length-1],fmt(byValue[byValue.length-1]?.val)))+
+ row('Most frequent',most,most.n+'×')+(n<all?'<small>'+ (all-n)+' near-neutral edges excluded</small>':'')
+ const surrounds=[6,7,4,3,5,1,8,9,2].filter(i=>i!==pick&&neighbors.some(p=>p.a===i||p.b===i)).slice(0,2)
+ $('context').innerHTML=surrounds.map(i=>{
+  const p=neighbors.find(p=>p.a===i||p.b===i)
+  return '<div><i style="background:'+pal[i]+'"><em style="background:'+pal[pick]+'"></em></i>'+(freq?p.n+'×':fmt(p.val))+'</div>'
+ }).join('')
+}
+function draw(){
+ cells.forEach((el,i)=>{
+  const blank=!art&&!full&&gaps.includes(i)
+  el.disabled=blank;el.tabIndex=art&&i!==0?-1:0
+  el.style.background=blank?((Math.floor(i/27)+Math.floor(i%9/3))%2?'#a5a5a5':'#969696'):pal[sol[i]]
+  el.setAttribute('aria-label',art?'Return to palette':blank?'Empty':names[sol[i]]+' slot '+pal[sol[i]])
+ })
+ if(art)return
+ $('toggle').textContent=full?'Show puzzle':'Show solution'
+ swatches.forEach((el,i)=>{if(i){el.style.background=pal[i];el.setAttribute('aria-pressed',i===pick);el.setAttribute('aria-label',names[i]+' slot '+pal[i])}})
+ $('slot').textContent=names[pick]+(pal[pick]===palette[pick]?'':' · edited')
+ $('hex').textContent=pal[pick].toUpperCase()
+ const [h,s,l]=v
+ const tracks=[Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['black',color(h,s,50),'white']]
+ inputs.forEach((el,i)=>{
+  el.value=Math.round(v[i]);el.previousElementSibling.querySelector('output').textContent=el.value+(i?'%':'°')
+  el.style.setProperty('--gradient','linear-gradient(to right,'+tracks[i].join(',')+')')
+  el.style.setProperty('--thumb',i?pal[pick]:color(h,100,50))
+ })
+ measure()
+}
+inputs.forEach((el,i)=>el.oninput=()=>{v[i]=+el.value;pal[pick]=color(...v);draw()})
+$('metric').onchange=measure
+$('toggle').onclick=()=>{full=!full;draw()}
+$('reset').onclick=()=>{pal=palette.slice();choose(2)}
+$('view').onclick=()=>{art=true;document.body.classList.add('art');draw();cells[0].focus({preventScroll:true});cells[0].blur()}
+document.onkeydown=e=>{if(art&&e.key==='Escape')exit()}
 draw()
 </script></body></html>

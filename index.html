@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#646464"><title>Color Sudoku</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#303030"><title>Color Sudoku</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#202d3c;background:#646464;font:18px system-ui,sans-serif;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center}
+body{margin:0;color:#202d3c;background:#303030;font:18px system-ui,sans-serif;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center}
 main{position:relative;display:grid;grid-template-columns:var(--w) min(36vw,440px);grid-template-rows:auto auto;align-items:end;column-gap:4vw;--w:min(54vw,90vh,760px);--w:min(54vw,90svh,760px);padding:20px 0}
 header,section{text-align:center}section{align-self:start}
 h1{font-weight:650;font-size:clamp(38px,4.6vw,64px);letter-spacing:-.05em;margin:0;white-space:nowrap}
@@ -56,15 +56,15 @@ h1{font-size:clamp(34px,5vw,46px);margin-bottom:9px}
 @media(min-aspect-ratio:11/10) and (min-width:851px) and (max-height:570px){.orn{display:none}h1{font-size:36px}nav{margin:14px 0 5px}}
 @media(max-width:520px){.mode{margin-bottom:10px}.key{font-size:13px}.action svg{display:none}.marks{inset:6%}}
 
-body,.plain{color:white}
+body,.plain{color:var(--ink,white)}
 article{color:#202d3c}
 .key,.action,.mode{color:#202020}
 /* Each shared edge is painted once, inside an empty cell. */
-#grid:not(.noLines) .empty{border:1px solid #a5a5a5}
+#grid:not(.noLines) .empty{border:1px solid #787878}
 #grid:not(.noLines) .sharedTop{border-top:0}
 #grid:not(.noLines) .sharedLeft{border-left:0}
-#grid.noLines .alternate:not(.line):not(.chosen){background:#a5a5a5}
-#grid .chosen.empty{background:#646464}
+#grid.shaded .alternate:not(.line):not(.chosen){background:#a5a5a5}
+#grid .chosen.empty{background:var(--selection,#686868)}
 #grid .chosen.empty:before{display:none}
 #grid .line{background:#cbcbcb}
 #grid .chosen{background:#cbcbcb}
@@ -79,7 +79,7 @@ body.art header,body.art section{display:none}
 #show{font-size:16px;width:100%;margin-top:8px}
 #show[hidden]{display:none}
 .key,.action,.mode,.mode button,.key .gem{border-radius:0;box-shadow:none;border:0}
-.key.noted{outline:3px solid white}
+.key.noted{outline:3px solid var(--ink,white)}
 .mode [aria-pressed=true],.action[aria-pressed=true]{background:#202020}
 #keys .key{height:clamp(50px,6.4vw,78px)}
 #keys .key .gem{height:100%;width:100%;aspect-ratio:auto}
@@ -88,13 +88,37 @@ body.art header,body.art section{display:none}
 #keys .key:last-child{font-size:14px;gap:1px}
 #keys .key:last-child svg{height:45%}
 @media(max-aspect-ratio:11/10),(max-width:850px){main{--w:min(94vw,max(330px,calc(100svh - 413px)),810px)}h1{font-size:30px}}
+#prefs{width:min(92vw,410px);border:0;border-radius:16px;color:#202020;background:white;padding:22px;box-shadow:0 10px 36px #0004;max-height:90vh;overflow:auto}
+#prefs::backdrop{background:#0004}
+#prefs h2{font-size:26px;margin:0 0 12px}
+#prefs label{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:550;min-height:58px;border-top:1px solid #ddd}
+#prefs input{cursor:pointer}
+#prefs input[type=checkbox]{width:28px;height:28px;accent-color:#202020}
+#prefs input[type=color]{width:68px;height:44px;padding:2px;border:1px solid #858585;background:white}
+#swatches{display:flex;gap:6px;margin:4px 0 18px}
+#swatches button{flex:1;height:46px;border:1px solid #0003;border-radius:6px}
+#swatches [aria-pressed=true]{outline:2px solid #111;outline-offset:1px}
+#swatches [aria-pressed=true]:after{content:'✓';font:bold 21px system-ui}
+#prefs .buttons{display:flex;gap:10px}
+#prefs .action{border-radius:8px;background:#eee}
+#prefs #done{color:white;background:#202020}
+#prefs p{font-size:16px;margin:6px 0 14px}
 </style></head><body>
 <main><header><h1>Color Sudoku</h1></header>
 <div id="frame"><div id="grid" role="group" aria-label="Sudoku board"></div></div>
 <section><div id="message" role="status"></div><div class="mode" role="group" aria-label="Entry mode"><button id="fill">Fill</button><button id="notes">Notes</button></div><div id="keys"></div>
 <nav><button class="action" id="undo">Undo</button><button class="action" id="hint">Hint</button><button class="action" id="symbols">Symbols</button></nav>
-<footer><button class="plain" id="help">How to play</button><button class="plain" id="lines" aria-pressed="true">Hide lines</button><button class="plain" id="fresh">New puzzle</button></footer><button id="show" class="action" hidden>View finished board</button></section></main>
+<footer><button class="plain" id="help">How to play</button><button class="plain" id="settings" aria-haspopup="dialog">Settings</button><button class="plain" id="fresh">New puzzle</button></footer><button id="show" class="action" hidden>View finished board</button></section></main>
 <div hidden id="overlay"><article role="dialog" aria-modal="true" aria-labelledby="heading"></article></div>
+<dialog id="prefs" aria-labelledby="prefTitle">
+<h2 id="prefTitle">Settings</h2>
+<label>Show thin lines<input id="lines" type="checkbox"></label>
+<label>Alternate 3×3 shading<input id="shade" type="checkbox"></label>
+<label>Background color<input id="backdrop" type="color"></label>
+<div id="swatches" role="group" aria-label="Background presets"></div>
+<div class="buttons"><button class="action" id="defaults">Defaults</button><button class="action" id="done">Done</button></div>
+<p id="storageWarning" role="status" hidden>Settings are available for this visit only.</p>
+</dialog>
 <script>
 const $=id=>document.getElementById(id), grid=$('grid'), keys=$('keys'),overlay=$('overlay')
 const names=['','Red','Orange','Yellow','Green','Sky','Blue','Pink','Black','White']
@@ -203,19 +227,55 @@ $('fill').onclick=()=>setMode('fill')
 $('notes').onclick=()=>setMode('notes')
 function gem(n){return '<span class="gem '+(n===9?'white':'')+'" style="--c:'+colors[n]+';color:'+([2,3,9].includes(n)?'#322115':'white')+'">'+(game.symbols?'<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>':'')+'</span>'}
 function button(parent,fn){let b=document.createElement('button');b.onclick=fn;parent.append(b);return b}
-let lines=true
-try{lines=localStorage.getItem('colorSudokuLines')!=='off'}catch(e){}
-function drawLines(){
- grid.classList.toggle('noLines',!lines)
- $('lines').setAttribute('aria-pressed',lines)
- $('lines').textContent=lines?'Hide lines':'Show lines'
+const presets={'Charcoal':'#303030','Gray':'#646464','Midnight':'#19293d','Sage':'#45594c','Sand':'#eddfc4','White':'#ffffff'}
+function preference(key,fallback){
+ try{return localStorage.getItem('colorSudoku'+key)??fallback}catch(e){return fallback}
 }
-$('lines').onclick=()=>{
- lines=!lines
- drawLines()
- try{localStorage.setItem('colorSudokuLines',lines?'on':'off')}catch(e){}
+function luminance(hex){
+ const rgb=hex.slice(1).match(/../g).map(pair=>{
+  const c=parseInt(pair,16)/255
+  return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4)
+ })
+ return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722
 }
-drawLines()
+const ink=l=>l>0.179?'#000000':'#ffffff'
+const swatches=Object.entries(presets).map(([name,hex])=>{
+ const el=button($('swatches'),()=>{$('backdrop').value=hex;applySettings(true)})
+ el.style.backgroundColor=hex
+ el.style.color=ink(luminance(hex))
+ el.setAttribute('aria-label',name)
+ el.title=name
+ return {el,hex}
+})
+function applySettings(save){
+ const bg=$('backdrop').value,l=luminance(bg)
+ document.body.style.backgroundColor=bg
+ document.body.style.setProperty('--ink',ink(l))
+ // Choose the darker gray when charcoal would blend into the background.
+ document.body.style.setProperty('--selection',l<0.053?'#686868':'#181818')
+ document.querySelector('meta[name="theme-color"]').content=bg
+ grid.classList.toggle('noLines',!$('lines').checked)
+ grid.classList.toggle('shaded',$('shade').checked)
+ for(const {el,hex} of swatches)el.setAttribute('aria-pressed',hex===bg)
+ if(save)try{
+  localStorage.setItem('colorSudokuLines',$('lines').checked?'on':'off')
+  localStorage.setItem('colorSudokuShade',$('shade').checked?'on':'off')
+  localStorage.setItem('colorSudokuBackground',bg)
+  $('storageWarning').hidden=true
+ }catch(e){$('storageWarning').hidden=false}
+}
+function setPreferences(lines,shade,bg,save){
+ $('lines').checked=lines
+ $('shade').checked=shade
+ $('backdrop').value=/^#[a-f0-9]{6}$/i.test(bg)?bg:presets.Charcoal
+ applySettings(save)
+}
+setPreferences(preference('Lines','off')==='on',preference('Shade','on')==='on',preference('Background',presets.Charcoal),false)
+$('settings').onclick=()=>$('prefs').showModal()
+$('done').onclick=()=>$('prefs').close()
+$('defaults').onclick=()=>setPreferences(false,true,presets.Charcoal,true)
+for(const id of ['lines','shade','backdrop'])$(id).onchange=()=>applySettings(true)
+$('backdrop').oninput=()=>applySettings(false)
 let art=false
 function showArt(value){
  art=value
@@ -237,7 +297,6 @@ function draw(msg,blocked=[]){
 try{localStorage.setItem('bambooV1',JSON.stringify(game))}catch(e){saveOK=false}
 const {start,board,moves,solution}=game
 const won=board.every((v,i)=>v===solution[i])
- $('lines').disabled=won
  grid.classList.toggle('clean',won)
  $('show').hidden=!won
  cells.forEach((b,i)=>{
@@ -329,7 +388,7 @@ for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)ac
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
 $('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;game.notes=Array(81).fill(0);entryMode='fill';selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. Only empty squares have thin lines. Tap Hide lines to distinguish the 3×3 boxes by alternating gray shades. The dark square is your selection. Tap Show lines to switch back. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. In <b>Settings</b>, choose thin lines, alternating gray boxes, or both. Tap a background swatch or choose a custom color. The dark square is your selection. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
 draw()
 </script></body></html>

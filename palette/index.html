@@ -24,14 +24,20 @@ select{width:100%;margin:10px 0;font-size:17px}#mean{font-size:29px;letter-spaci
 #context{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 4px}#context div{text-align:center}i{height:100px;display:grid;place-items:center;margin-bottom:6px}em{width:42px;height:42px}
 summary{cursor:pointer;padding:10px 0}details p{margin-bottom:12px}
 body.art{overflow:hidden}body.art #board{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);width:min(100vw,100dvh);height:min(100vw,100vh);height:min(100vw,100dvh);z-index:5;box-shadow:0 0 0 150vmax #252527}
-body.art section{position:static}body.art aside,body.art header,body.art nav,body.art section>small{display:none}
+body.art section{position:static}body.art aside,body.art header,body.art nav,body.art section>br,body.art section>small{display:none}
 @media(max-width:1100px) and (orientation:portrait),(max-width:700px){
  main{display:block;padding:12px 4vw 26px;max-width:720px}section{position:static;max-width:none;margin-bottom:18px}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{border:0;padding:0;margin:0}#context i{height:80px}}
 @media(max-width:620px){aside{display:block}article{margin-top:16px}nav small{font-size:13px}button{padding:0 10px}#swatches{gap:4px}}
-body.art #board{background:#252527} </style></head><body>
+body.art #board{background:#252527} nav{flex-wrap:wrap;margin-bottom:8px;justify-content:flex-start}
+#next{background:#faf8f1;color:#212123;font-weight:600}
+#toggle{margin-left:auto}
+#previous:disabled{opacity:.5;cursor:default}
+@media(max-width:400px){nav button{font-size:14px;padding:0 7px}nav{gap:5px}}
+</style></head><body>
 <main><section><header><h1>Color Sudoku</h1><button id="view">View artwork</button></header>
 <div id="board" aria-label="Palette study board"></div>
-<nav><button id="toggle">Show solution</button><small id="count"></small></nav>
+<nav><button id="next">New puzzle</button><button id="previous" disabled>Previous</button><button id="toggle">Show solution</button></nav>
+<small id="count" aria-live="polite"></small><br>
 <small>Tap a color to edit every matching square.</small></section>
 <aside><div><header><h2>Palette</h2><button id="reset">Reset colors</button></header>
 <div id="swatches"></div>
@@ -57,7 +63,7 @@ body.art #board{background:#252527} </style></head><body>
 <p>Measurements use sRGB and the D65 white point. Slider values use HSL. The readings describe differences and placement, without predicting how pleasing a combination will feel.</p>
 </details></article></aside></main><script>
 const seed='1ebidh3g6df32egi1897hf3abed6i1g8bdc5cdgaiefh2bhecfd1iggb65achd9haid7fe235c4hb9gfa'
-const sol=[...seed].map(c=>Number(c)||c.charCodeAt(0)-96)
+let sol=[...seed].map(c=>Number(c)||c.charCodeAt(0)-96)
 const palette=['','#ff4234','#ff881c','#ffdb26','#13c48a','#16befe','#2545d9','#f53188','#111216','#fff5df']
 const gaps=[1,5,10,13,17,21,23,26,29,34,36,38,43,46,50,54,59,62,66,70,74,78]
 const names=['','Vermilion','Orange','Yellow','Jade','Sky','Ultramarine','Rose','Ink','Ivory']
@@ -107,7 +113,66 @@ function edges(full){
  })
  return pairs
 }
-const tables=[edges(false),edges(true)]
+let tables=[edges(false),edges(true)]
+const historyBoards=[sol]
+let current=0
+function shuffle(list){
+ const copy=list.slice()
+ for(let i=copy.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[copy[i],copy[j]]=[copy[j],copy[i]]
+ }
+ return copy
+}
+function order(){
+ return shuffle([0,1,2]).flatMap(b=>shuffle([0,1,2]).map(i=>3*b+i))
+}
+// Keep the same gray mask. Accept only boards whose gaps can all
+// be filled by forced moves, so there is exactly one completion.
+function forced(board){
+ const open=new Set(gaps)
+ while(open.size){
+  const before=open.size
+  for(const i of open){
+   const r=Math.floor(i/9),c=i%9,seen=new Set()
+   for(let t=0;t<9;t++){
+    for(const j of [9*r+t,9*t+c,27*Math.floor(r/3)+3*Math.floor(c/3)+9*Math.floor(t/3)+t%3]){
+     if(!open.has(j))seen.add(board[j])
+    }
+   }
+   if(seen.size===8)open.delete(i)
+  }
+  if(open.size===before)return false
+ }
+ return true
+}
+function fresh(){
+ const original=historyBoards[0]
+ for(let attempt=0;attempt<100;attempt++){
+  const rows=order(),cols=order(),map=shuffle([1,2,3,4,5,6,7,8,9])
+  const candidate=rows.flatMap(r=>cols.map(c=>map[original[r*9+c]-1]))
+  if(!forced(candidate))continue
+  sol=candidate
+  const next=[edges(false),edges(true)]
+  if(next.every((list,k)=>list.some((p,i)=>p.n!==tables[k][i].n))&&
+     map.every(i=>next[0].filter(p=>p.n&&(p.a===i||p.b===i)).length>=2))return
+ }
+ sol=historyBoards[current]
+}
+function switchBoard(step){
+ if(current+step<0)return
+ if(current+step===historyBoards.length){
+  fresh()
+  if(sol===historyBoards[current])return
+  historyBoards.push(sol)
+ }
+ current+=step
+ sol=historyBoards[current]
+ tables=[edges(false),edges(true)]
+ $('previous').disabled=current===0
+ $('next').textContent=current===historyBoards.length-1?'New puzzle':'Next puzzle'
+ draw()
+}
 const systems={
  de:[' ΔE₀₀',de,'CIEDE2000 estimates how different two colors look. Zero means identical. Larger values indicate greater difference.'],
  light:[' L*',(a,b)=>Math.abs(a[0]-b[0]),'The gap between two lightness values, from black (0) to white (100).'],
@@ -137,7 +202,7 @@ function measure(){
  $('explain').textContent=help
  $('caption').textContent=freq?'Average per pair':'Board average'
  $('mean').textContent=fmt(freq?all/36:avg(valid))
- $('count').textContent=(full?81:81-gaps.length)+' squares · '+all+' of 144 edges'
+ $('count').textContent='Puzzle '+(current+1)+' · '+(full?81:81-gaps.length)+' squares · '+all+' of 144 edges'
  const byValue=valid.slice().sort((p,q)=>q.val-p.val)
  const most=pairs.slice().sort((p,q)=>q.n-p.n)[0]
  const neighbors=pairs.filter(p=>p.n&&(p.a===pick||p.b===pick))
@@ -178,6 +243,8 @@ function draw(){
 }
 inputs.forEach((el,i)=>el.oninput=()=>{v[i]=+el.value;pal[pick]=color(...v);draw()})
 $('metric').onchange=measure
+$('next').onclick=()=>switchBoard(1)
+$('previous').onclick=()=>switchBoard(-1)
 $('toggle').onclick=()=>{full=!full;draw()}
 $('reset').onclick=()=>{pal=palette.slice();choose(2)}
 $('view').onclick=()=>{art=true;document.body.classList.add('art');draw();cells[0].focus({preventScroll:true});cells[0].blur()}

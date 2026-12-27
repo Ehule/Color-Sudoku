@@ -66,7 +66,7 @@ article{color:#202d3c}
 #grid.shaded .alternate:not(.line):not(.chosen){background:#a5a5a5}
 #grid .chosen.empty{background:var(--selection,#686868)}
 #grid .chosen.empty:before{display:none}
-#grid .line{background:#cbcbcb}
+#grid .line{background:var(--highlight,#cbcbcb)}
 #grid .chosen{background:#cbcbcb}
 #grid .chosen:not(.empty):before{width:13%;height:13%;border-radius:50%;background:white;box-shadow:0 0 0 2px #222;top:10%;right:10%}
 #grid button>.white{box-shadow:none}
@@ -103,6 +103,36 @@ body.art header,body.art section{display:none}
 #prefs .action{border-radius:8px;background:#eee}
 #prefs #done{color:white;background:#202020}
 #prefs p{font-size:16px;margin:6px 0 14px}
+#prefs .colorRow{display:flex;align-items:center;gap:12px;border-top:1px solid #ddd}
+#prefs .colorRow label{flex:1;border:0}
+#auto{width:auto;min-height:44px;padding:0 8px;font-weight:600;color:#203753;text-decoration:underline}
+#prefs{max-height:94svh}
+#prefs .warning{color:#902400}
+@media(min-width:700px) and (max-aspect-ratio:11/10){
+ main{--w:min(96vw,calc(100vh - 310px));--w:min(96vw,calc(100svh - 310px));display:grid;grid-template-columns:40fr 60fr;grid-template-rows:auto;gap:8px 12px;width:max(var(--w),min(96vw,640px));padding:8px 0;align-items:center}
+ section{display:contents}
+ header{grid-area:1/1;text-align:left}
+ h1{margin:0;font-size:clamp(24px,3.8vw,34px)}
+ #message{grid-area:1/2;text-align:right;justify-content:end;margin:0;min-height:46px}
+ #frame{grid-area:2/1/3/-1;justify-self:center}
+ .mode{grid-area:3/1;margin:0}
+ nav{grid-area:3/2;margin:0;gap:6px}
+ nav .action{min-height:52px;font-size:16px}
+ #keys{grid-area:4/1/5/-1}
+ #keys .key{height:clamp(50px,calc((100svh - 96vw - 220px)/2),76px)}
+ footer{grid-area:5/1/6/-1}
+ #show{grid-area:6/1/7/-1}
+}
+@media(min-width:700px) and (max-width:735px) and (max-aspect-ratio:11/10){nav svg{display:none}}
+@media(min-width:851px) and (min-aspect-ratio:11/10){
+ main{--panel:clamp(330px,32vw,440px);column-gap:3vw;grid-template-columns:var(--w) var(--panel);--w:min(93vw - var(--panel),100vh - 40px,1000px);--w:min(93vw - var(--panel),100svh - 40px,1000px)}
+ h1{font-size:min(4.4vw,56px)}
+ nav .action{font-size:16px}
+}
+@media(min-width:851px) and (max-height:600px){
+ nav{margin:12px 0 6px}
+ #keys .key{height:54px}
+}
 </style></head><body>
 <main><header><h1>Color Sudoku</h1></header>
 <div id="frame"><div id="grid" role="group" aria-label="Sudoku board"></div></div>
@@ -116,6 +146,9 @@ body.art header,body.art section{display:none}
 <label>Alternate 3×3 shading<input id="shade" type="checkbox"></label>
 <label>Background color<input id="backdrop" type="color"></label>
 <div id="swatches" role="group" aria-label="Background presets"></div>
+<label>Highlight color<input type="color" id="highlight"></label>
+<div class="colorRow"><label>Selection color<input type="color" id="selection"></label><button id="auto" aria-pressed="true">Auto</button></div>
+<p id="lowContrast" class="warning" hidden>These colors may be hard to tell apart. Try a different shade.</p>
 <div class="buttons"><button class="action" id="defaults">Defaults</button><button class="action" id="done">Done</button></div>
 <p id="storageWarning" role="status" hidden>Settings are available for this visit only.</p>
 </dialog>
@@ -247,12 +280,22 @@ const swatches=Object.entries(presets).map(([name,hex])=>{
  el.title=name
  return {el,hex}
 })
+let automatic=true
+function contrast(a,b){return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
 function applySettings(save){
  const bg=$('backdrop').value,l=luminance(bg)
  document.body.style.backgroundColor=bg
  document.body.style.setProperty('--ink',ink(l))
- // Choose the darker gray when charcoal would blend into the background.
- document.body.style.setProperty('--selection',l<0.053?'#686868':'#181818')
+ const hi=$('highlight').value
+ if(automatic)$('selection').value=l<0.053?'#686868':'#181818'
+ const chosen=$('selection').value
+ $('auto').setAttribute('aria-pressed',automatic)
+ $('auto').textContent=automatic?'✓ Auto':'Auto'
+ document.body.style.setProperty('--highlight',hi)
+ document.body.style.setProperty('--selection',chosen)
+ const shades=[luminance('#969696')]
+ if($('shade').checked)shades.push(luminance('#a5a5a5'))
+ $('lowContrast').hidden=[...shades,l,luminance(hi)].every(v=>contrast(v,luminance(chosen))>1.35)&&shades.every(v=>contrast(v,luminance(hi))>1.2)
  document.querySelector('meta[name="theme-color"]').content=bg
  grid.classList.toggle('noLines',!$('lines').checked)
  grid.classList.toggle('shaded',$('shade').checked)
@@ -261,21 +304,34 @@ function applySettings(save){
   localStorage.setItem('colorSudokuLines',$('lines').checked?'on':'off')
   localStorage.setItem('colorSudokuShade',$('shade').checked?'on':'off')
   localStorage.setItem('colorSudokuBackground',bg)
+  localStorage.setItem('colorSudokuHighlight',hi)
+  localStorage.setItem('colorSudokuSelection',automatic?'auto':chosen)
   $('storageWarning').hidden=true
  }catch(e){$('storageWarning').hidden=false}
 }
-function setPreferences(lines,shade,bg,save){
+function setPreferences(lines,shade,bg,save,hi='#cbcbcb',selectedColor='auto'){
+ $('highlight').value=/^#[a-f0-9]{6}$/i.test(hi)?hi:'#cbcbcb'
+ automatic=!/^#[a-f0-9]{6}$/i.test(selectedColor)
+ if(!automatic)$('selection').value=selectedColor
  $('lines').checked=lines
  $('shade').checked=shade
  $('backdrop').value=/^#[a-f0-9]{6}$/i.test(bg)?bg:presets.Charcoal
  applySettings(save)
 }
-setPreferences(preference('Lines','off')==='on',preference('Shade','on')==='on',preference('Background',presets.Charcoal),false)
+setPreferences(preference('Lines','off')==='on',preference('Shade','on')==='on',preference('Background',presets.Charcoal),false,preference('Highlight','#cbcbcb'),preference('Selection','auto'))
 $('settings').onclick=()=>$('prefs').showModal()
 $('done').onclick=()=>$('prefs').close()
 $('defaults').onclick=()=>setPreferences(false,true,presets.Charcoal,true)
-for(const id of ['lines','shade','backdrop'])$(id).onchange=()=>applySettings(true)
-$('backdrop').oninput=()=>applySettings(false)
+$('auto').onclick=()=>{automatic=true;applySettings(true)}
+for(const id of ['lines','shade','backdrop','selection','highlight']){
+ const update=save=>{
+  if(id==='selection')automatic=false
+  applySettings(save)
+ }
+ $(id).onchange=()=>update(true)
+ if(id!=='lines'&&id!=='shade')$(id).oninput=()=>update(false)
+}
+$('prefs').onclose=()=>applySettings(true)
 let art=false
 function showArt(value){
  art=value
@@ -388,7 +444,7 @@ for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)ac
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
 $('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;game.notes=Array(81).fill(0);entryMode='fill';selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. In <b>Settings</b>, choose thin lines, alternating gray boxes, or both. Tap a background swatch or choose a custom color. The dark square is your selection. Light gray shows the row, column and box. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. In <b>Settings</b>, choose thin lines, alternating gray boxes, or both. Tap a background swatch or choose a custom color. Selection color marks the empty square you tap. Highlight color shows its row, column and box. Tap Auto to let the selection adapt to the background. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
 draw()
 </script></body></html>

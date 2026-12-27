@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Color Sudoku • Palette study</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#272728;display:grid;place-items:center;height:100vh;height:100dvh}main{width:min(100vw,133.4vh);width:min(100vw,133.4dvh);touch-action:none;user-select:none;-webkit-user-select:none}svg{width:100%;height:auto;display:block;font-family:Inter,system-ui,sans-serif}text{pointer-events:none}rect[data-pick],rect[data-action],main.solved{cursor:pointer}rect[data-slider]{cursor:ew-resize}</style></head><body><main aria-label="Color Sudoku palette study"></main><script>
+const seed='1ebidh3g6df32egi1897hf3abed6i1g8bdc5cdgaiefh2bhecfd1iggb65achd9haid7fe235c4hb9gfa'
+const sol=[...seed].map(c=>Number(c)||c.charCodeAt(0)-96)
+const palette=['','#ff4234','#ff881c','#ffdb26','#13c48a','#16befe','#2545d9','#f53188','#111216','#fff5df']
+const gaps=[1,5,10,13,17,21,23,26,29,34,36,38,43,46,50,54,59,62,66,70,74,78]
+const names=['','Vermilion','Orange','Yellow','Jade','Sky','Ultramarine','Rose','Ink','Ivory']
+function hsl(hex){
+ let [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255),m=Math.max(r,g,b),n=Math.min(r,g,b),d=m-n,l=(m+n)/2,h=!d?0:m===r?(g-b)/d:m===g?2+(b-r)/d:4+(r-g)/d
+ return [((h*60)+360)%360,d?d/(1-Math.abs(2*l-1))*100:0,l*100]
+}
+function color(h,s,l){
+ s/=100;l/=100
+ let a=s*Math.min(l,1-l)
+ return '#'+[0,8,4].map(n=>{let k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')
+}
+function render(solved=false,pick=2,pal=palette,values=hsl(pal[pick])){
+let W=1366,H=1024,fg='#faf9f6',soft='#c5c5c8',line='#505055'
+let s='<svg xmlns="http://www.w3.org/2000/svg" width="1366" height="1024" viewBox="0 0 1366 1024" font-family="Inter, sans-serif">'
+function rect(x,y,w,h,c,r=0,extra=''){s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" '+extra+'/>'}
+function text(x,y,t,size=20,c=fg,weight=400,align='start'){s+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+c+'" font-weight="'+weight+'" text-anchor="'+align+'">'+t+'</text>'}
+function dot(x,y,r,c){s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'}
+rect(0,0,W,H,'#272728')
+let step=solved?113:96,x0=solved?174:44,y0=solved?3:88
+s+='<g shape-rendering="crispEdges">'
+sol.forEach((n,i)=>{
+ let r=i/9|0,c=i%9,blank=!solved&&gaps.includes(i)
+ rect(x0+step*c,y0+step*r,step,step,blank?((Math.floor(r/3)+Math.floor(c/3))%2?'#a5a5a5':'#969696'):pal[n],0,blank?'':'data-pick="'+n+'"')
+})
+s+='</g>'
+if(solved)return s+'</svg>'
+text(44,55,'Color Sudoku',34,fg,600)
+text(908,53,'Expert   ·   '+(81-gaps.length)+' of 81',20,soft,500,'end')
+text(44,994,'Tap a color on the board to edit all its matching squares.',19,soft)
+let x=958,w=364
+text(x,114,'Palette',37,fg,600)
+text(x+w,111,'Reset',20,soft,500,'end')
+rect(1242,70,90,62,'none',0,'pointer-events="all" data-action="reset"')
+text(x,156,'Choose a color to adjust.',20,soft)
+for(let i=1;i<=9;i++){
+ let xx=x+((i-1)%5)*74,yy=183+Math.floor((i-1)/5)*77
+ if(i===pick)rect(xx-5,yy-5,70,70,'none',7,'stroke="white" stroke-width="3"')
+ rect(xx,yy,60,60,pal[i],3,'data-pick="'+i+'"')
+}
+rect(x,348,w,1,line)
+text(x,392,names[pick],25,fg,600)
+text(x+w,391,pal[pick].toUpperCase(),20,soft,500,'end')
+let [h,sat,l]=values
+let tracks=[Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['#000000',color(h,sat,50),'#ffffff']]
+tracks.forEach((colors,j)=>{
+ let yy=440+84*j
+ text(x,yy,['Hue','Saturation','Lightness'][j],19,soft,500)
+ text(x+w,yy,Math.round(values[j])+(j?'%':'°'),19,fg,500,'end')
+ s+='<defs><linearGradient id="g'+j+'">'+colors.map((c,k)=>'<stop offset="'+(100*k/(colors.length-1))+'%" stop-color="'+c+'"/>').join('')+'</linearGradient></defs>'
+ rect(x,yy+21,w,13,'url(#g'+j+')',6)
+ let pos=x+w*values[j]/(j?100:360)
+ dot(pos,yy+27.5,15,'#202020');dot(pos,yy+27.5,13,'white');dot(pos,yy+27.5,9,j===0?color(h,100,50):pal[pick])
+ rect(x-8,yy+5,w+16,46,'none',0,'pointer-events="all" data-slider="'+j+'"')
+})
+rect(x,681,w,1,line)
+text(x,723,'Color in context',23,fg,600)
+let adjacent=sol.flatMap((n,i)=>n===pick?[i-1,i+1,i-9,i+9].filter(k=>k>=0&&k<81&&(Math.abs(k-i)===9||Math.floor(k/9)===Math.floor(i/9))).map(k=>sol[k]):[])
+let surrounds=[6,7,4,3,5,1,8,9,2].filter(n=>n!==pick&&adjacent.includes(n)).slice(0,2)
+surrounds.forEach((n,j)=>{let xx=x+182*j;rect(xx,744,182,121,pal[n]);rect(xx+66,779,50,50,pal[pick])})
+text(x,895,'Both centers are identical.',18,soft)
+rect(x,929,w,62,'#f8f6ef',10)
+text(x+w/2,968,'View solved board',21,'#232325',600,'middle')
+rect(x,929,w,62,'none',0,'pointer-events="all" data-action="solve"')
+return s+'</svg>'
+}
+let root=document.querySelector('main'),pal=palette.slice(),pick=2,solved=false,drag=null,v=hsl(pal[pick])
+function draw(){root.innerHTML=render(solved,pick,pal,v);root.classList.toggle('solved',solved)}
+function slide(e){let rect=root.getBoundingClientRect();v[drag]=Math.max(0,Math.min(1,((e.clientX-rect.left)*1366/rect.width-958)/364))*(drag?100:360);pal[pick]=color(...v);draw()}
+root.onpointerdown=e=>{
+ if(solved){solved=false;draw();return}
+ let d=e.target.dataset
+ if(d.pick){pick=+d.pick;v=hsl(pal[pick]);draw()}
+ if(d.action==='reset'){pal=palette.slice();pick=2;v=hsl(pal[pick]);draw()}
+ if(d.action==='solve'){solved=true;draw()}
+ if(d.slider!==undefined){root.setPointerCapture(e.pointerId);drag=+d.slider;slide(e)}
+}
+root.onpointermove=e=>{if(drag!==null)slide(e)}
+root.onpointercancel=root.onpointerup=root.onlostpointercapture=()=>{drag=null}
+document.onkeydown=e=>{if(e.key==='Escape'){solved=false;draw()}}
+draw()
+</script></body></html>

@@ -518,7 +518,21 @@ input::-webkit-slider-runnable-track{height:10px;border-radius:8px;background:va
 input::-webkit-slider-thumb{-webkit-appearance:none;background:var(--thumb);width:25px;height:25px;border:4px solid white;border-radius:50%;margin-top:-8px;box-shadow:0 0 0 1px #333}
 input::-moz-range-track{height:10px;border-radius:8px;background:var(--gradient)}
 input::-moz-range-thumb{background:var(--thumb);width:18px;height:18px;border:4px solid white;border-radius:50%}
-label{margin-top:4px;color:#dedde1}output{color:white}
+
+.editorHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:6px 0}
+.editorHead label{margin:0;gap:4px}
+#models{display:flex;gap:8px;margin:10px 0}
+#models button{flex:1;font-weight:600}
+#models [aria-pressed=true]{background:#faf8f1;color:#19191c;outline:none}
+.channel{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:14px;align-items:center;margin:4px 0}
+.channel label{display:block;font-size:16px;margin:0}
+.channel input[type=range]{height:34px}
+input.entry{font:600 18px system-ui;color:#151519;background:#faf8f3;border-radius:8px;text-align:center;border:2px solid transparent;cursor:text;min-width:0;width:100%;height:46px;padding:2px}
+input.entry:focus{outline:3px solid #78c4ff}
+input.entry[aria-invalid=true]{border-color:#bf2e00}
+#hex{width:114px;text-transform:uppercase}
+#entryHint{font-size:15px;color:#dbdbe2;min-height:22px}
+
 article{margin-top:14px;padding-top:12px;border-top:1px solid #525256}
 select{width:100%;margin:10px 0;font-size:17px}#mean{font-size:29px;letter-spacing:-.04em}
 #stats .row{min-height:32px}.pair{display:flex;align-items:center;gap:0}.pair b{width:24px;height:24px}.pair span{min-width:77px;text-align:right}
@@ -543,10 +557,12 @@ body.art #board{background:#252527} nav{flex-wrap:wrap;margin-bottom:8px;justify
 <aside><div><header><h2>Palette</h2><button id="reset">Reset colors</button></header>
 <div id="swatches"></div>
 <select id="scheme" aria-label="Try a palette"><option value="">Try a palette…</option><option value="custom">Colors at entry</option><option value="study">Palette study</option><option value="night">Midnight blues</option><option value="gray">Gray scale</option></select>
-<div class="row"><strong id="slot"></strong><small id="hex"></small></div>
-<label for="h">Hue <output></output></label><input type="range" id="h" max="360">
-<label for="s">Saturation <output></output></label><input type="range" id="s" max="100">
-<label for="l">Lightness <output></output></label><input type="range" id="l" max="100">
+<div class="editorHead"><strong id="slot"></strong><label for="hex">Hex <input class="entry" type="text" id="hex" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label></div>
+<div id="models" role="group" aria-label="Color controls"><button id="rgbMode">RGB</button><button id="hslMode">HSL</button></div>
+<div class="channel"><div><label id="hLabel" for="h"></label><input type="range" id="h" min="0"></div><input class="entry" id="hValue" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div>
+<div class="channel"><div><label id="sLabel" for="s"></label><input type="range" id="s" min="0"></div><input class="entry" id="sValue" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div>
+<div class="channel"><div><label id="lLabel" for="l"></label><input type="range" id="l" min="0"></div><input class="entry" id="lValue" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div>
+<div id="entryHint" role="status"></div>
 </div>
 <article><h2>Color relationships</h2>
 <select aria-label="Measurement system" id="metric">
@@ -717,17 +733,95 @@ function draw(){
  $('toggle').textContent=full?'Show puzzle':'Show solution'
  swatches.forEach((el,i)=>{if(i){el.style.background=pal[i];el.setAttribute('aria-pressed',i===pick);el.setAttribute('aria-label',names[i]+' slot '+pal[i])}})
  $('slot').textContent=pal[pick]===palette[pick]?names[pick]:'Color '+pick
- $('hex').textContent=pal[pick].toUpperCase()
- const [h,s,l]=v
- const tracks=[Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['black',color(h,s,50),'white']]
- inputs.forEach((el,i)=>{
-  el.value=Math.round(v[i]);el.previousElementSibling.querySelector('output').textContent=el.value+(i?'%':'°')
-  el.style.setProperty('--gradient','linear-gradient(to right,'+tracks[i].join(',')+')')
-  el.style.setProperty('--thumb',i?pal[pick]:color(h,100,50))
- })
+ editor()
  measure()
 }
-inputs.forEach((el,i)=>el.oninput=()=>{v[i]=+el.value;pal[pick]=color(...v);draw()})
+
+const fields=inputs.map(el=>$(el.id+'Value'))
+const hexField=$('hex')
+let rgb=true
+try{rgb=localStorage.getItem('colorSudokuModel')!=='hsl'}catch{}
+function model(useRGB){
+ rgb=useRGB
+ try{localStorage.setItem('colorSudokuModel',rgb?'rgb':'hsl')}catch{}
+ draw()
+}
+$('rgbMode').onclick=()=>model(true)
+$('hslMode').onclick=()=>model(false)
+function rgbValues(){return pal[pick].slice(1).match(/../g).map(x=>parseInt(x,16))}
+function toHex(channels){return '#'+channels.map(x=>x.toString(16).padStart(2,'0')).join('')}
+function update(i,n){
+ if(rgb){
+  const channels=rgbValues()
+  channels[i]=n
+  pal[pick]=toHex(channels)
+  v=hsl(pal[pick])
+ }else{
+  v[i]=n
+  pal[pick]=color(...v)
+ }
+ draw()
+}
+function editor(){
+ const values=rgb?rgbValues():v
+ const labels=rgb?['Red','Green','Blue']:['Hue (°)','Saturation (%)','Lightness (%)']
+ const [h,s,l]=v
+ const tracks=rgb?values.map((_,i)=>[0,255].map(n=>toHex(values.map((x,j)=>i===j?n:x)))):
+ [Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['black',color(h,s,50),'white']]
+ $('rgbMode').setAttribute('aria-pressed',rgb)
+ $('hslMode').setAttribute('aria-pressed',!rgb)
+ if(document.activeElement!==hexField)hexField.value=pal[pick].toUpperCase()
+ inputs.forEach((el,i)=>{
+  $(el.id+'Label').textContent=labels[i]
+  el.max=rgb?255:i===0?360:100
+  el.value=Math.round(values[i])
+  fields[i].setAttribute('aria-label',labels[i]+' value, 0 to '+el.max)
+  if(document.activeElement!==fields[i])fields[i].value=el.value
+  el.style.setProperty('--gradient','linear-gradient(to right,'+tracks[i].join(',')+')')
+  el.style.setProperty('--thumb',!rgb&&i===0?color(h,100,50):pal[pick])
+ })
+ $('entryHint').textContent=rgb?'Type 0–255 or drag a slider.':'Hue 0–360° · Saturation and lightness 0–100%'
+}
+inputs.forEach((el,i)=>el.oninput=()=>update(i,+el.value))
+for(const [i,field] of [...fields,hexField].entries()){
+ const hex=field===hexField
+ let prior,priorHsl,valid=true
+ function restore(){
+  pal[pick]=prior
+  v=priorHsl.slice()
+  draw()
+ }
+ field.onfocus=()=>{
+  prior=pal[pick];priorHsl=v.slice();valid=true
+  field.select()
+ }
+ field.onclick=()=>field.select()
+ field.oninput=()=>{
+  const raw=field.value.trim()
+  valid=hex?/^#?[a-f0-9]{6}$/i.test(raw):/^[0-9]{1,3}$/.test(raw)&&+raw<=+inputs[i].max
+  field.setAttribute('aria-invalid',!valid)
+  if(!valid){
+   restore()
+   $('entryHint').textContent=hex?'Enter six hex digits, like 6419FF.':'Enter a whole number from 0 to '+inputs[i].max+'.'
+  }else if(hex){
+   pal[pick]='#'+raw.slice(-6).toLowerCase()
+   v=hsl(pal[pick]);draw()
+  }else update(i,+raw)
+ }
+ field.onblur=()=>{
+  field.removeAttribute('aria-invalid')
+  field.value=hex?pal[pick].toUpperCase():inputs[i].value
+  editor()
+ }
+ field.onkeydown=e=>{
+  if(e.key==='Escape'||e.key==='Enter'){
+   e.stopPropagation();e.preventDefault()
+   if(e.key==='Escape')restore()
+   field.blur()
+  }
+ }
+}
+
 $('scheme').onchange=()=>{
  const scheme=schemes[$('scheme').value]
  if(scheme){pal=scheme.slice();choose(pick)}

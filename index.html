@@ -133,12 +133,21 @@ body.art header,body.art section{display:none}
  nav{margin:12px 0 6px}
  #keys .key{height:54px}
 }
+#studio{position:fixed;inset:0;width:100%;height:100%;background:#252527;border:none;z-index:30}
+body.studying{overflow:hidden}
+footer{flex-wrap:wrap}
+footer .plain{padding-inline:0}
+@media(max-width:380px){footer .plain{font-size:13px}}
+body.art main{width:100%;--w:min(100vw,100vh);--w:min(100vw,100dvh);margin:auto}
+body.art #frame{margin:auto}
+body.art{min-height:100dvh}
 </style></head><body>
 <main><header><h1>Color Sudoku</h1></header>
 <div id="frame"><div id="grid" role="group" aria-label="Sudoku board"></div></div>
 <section><div id="message" role="status"></div><div class="mode" role="group" aria-label="Entry mode"><button id="fill">Fill</button><button id="notes">Notes</button></div><div id="keys"></div>
 <nav><button class="action" id="undo">Undo</button><button class="action" id="hint">Hint</button><button class="action" id="symbols">Symbols</button></nav>
-<footer><button class="plain" id="help">How to play</button><button class="plain" id="settings" aria-haspopup="dialog">Settings</button><button class="plain" id="fresh">New puzzle</button></footer><button id="show" class="action" hidden>View finished board</button></section></main>
+<footer><button class="plain" id="editPalette">Palette</button><button class="plain" id="help">How to play</button><button class="plain" id="settings" aria-haspopup="dialog">Settings</button><button class="plain" id="fresh">New puzzle</button></footer><button id="show" class="action" hidden>View finished board</button></section></main>
+<iframe id="studio" title="Color palette and relationships" hidden></iframe>
 <div hidden id="overlay"><article role="dialog" aria-modal="true" aria-labelledby="heading"></article></div>
 <dialog id="prefs" aria-labelledby="prefTitle">
 <h2 id="prefTitle">Settings</h2>
@@ -154,8 +163,17 @@ body.art header,body.art section{display:none}
 </dialog>
 <script>
 const $=id=>document.getElementById(id), grid=$('grid'), keys=$('keys'),overlay=$('overlay')
-const names=['','Red','Orange','Yellow','Green','Sky','Blue','Pink','Black','White']
-const colors=['','#fe0000','#ff8a00','#ffff00','#02bb00','#00a8ff','#1e45d1','#ff00c4','#000000','#ffffff']
+const originalNames=['','Red','Orange','Yellow','Green','Sky','Blue','Pink','Black','White']
+const originalColors=['','#fe0000','#ff8a00','#ffff00','#02bb00','#00a8ff','#1e45d1','#ff00c4','#000000','#ffffff']
+const colors=originalColors.slice(),names=originalNames.slice()
+function setPalette(list){
+ if(!Array.isArray(list)||list.length!==10||list[0]!==''||!list.slice(1).every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))return
+ for(let i=1;i<=9;i++){
+  colors[i]=list[i]
+  names[i]=colors[i]===originalColors[i]?originalNames[i]:'Color '+i
+ }
+}
+try{setPalette(JSON.parse(localStorage.getItem('colorSudokuPalette')))}catch{}
 const marks=['','M12 22L3 13C-4 4 7 -1 12 6C17 -1 28 4 21 13Z','M12 1L23 21H1Z','M12 0L15 8L24 9L17 15L19 24L12 19L5 24L7 15L0 9L9 8Z','M9 1H15V9H23V15H15V23H9V15H1V9H9Z','M12 0L23 12L12 24L1 12Z','M2 2H22V22H2Z','M12 1A11 11 0 1 0 23 14Q9 17 12 1','M1 9H23V15H1Z','M12 4A8 8 0 1 0 12.01 4']
 function icon(path){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+path+'"/></svg>'}
 for(const [id,d] of Object.entries({undo:'M9 4L3 10L9 16M3 10H14Q22 10 21 20',hint:'M9 18H15M10 22H14M9 15C9 12 5 12 5 8A7 7 0 1 1 19 8C19 12 15 12 15 15Z',symbols:'M7 2L13 12H1ZM13 14H22V23H13ZM6 15A4 4 0 1 0 6.01 15Z'}))$(id).insertAdjacentHTML('afterbegin',icon(d))
@@ -258,7 +276,7 @@ function setMode(mode){
 }
 $('fill').onclick=()=>setMode('fill')
 $('notes').onclick=()=>setMode('notes')
-function gem(n){return '<span class="gem '+(n===9?'white':'')+'" style="--c:'+colors[n]+';color:'+([2,3,9].includes(n)?'#322115':'white')+'">'+(game.symbols?'<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>':'')+'</span>'}
+function gem(n){return '<span class="gem '+(n===9?'white':'')+'" style="--c:'+colors[n]+';color:'+ink(luminance(colors[n]))+'">'+(game.symbols?'<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>':'')+'</span>'}
 function button(parent,fn){let b=document.createElement('button');b.onclick=fn;parent.append(b);return b}
 const presets={'Charcoal':'#303030','Gray':'#646464','Midnight':'#19293d','Sage':'#45594c','Sand':'#eddfc4','White':'#ffffff'}
 function preference(key,fallback){
@@ -357,7 +375,16 @@ const won=board.every((v,i)=>v===solution[i])
  $('show').hidden=!won
  cells.forEach((b,i)=>{
  const n=board[i]
- const marks=names.map((_,k)=>k).filter(k=>game.notes[i]&(1<<k))
+ const colors=originalColors.slice(),names=originalNames.slice()
+function setPalette(list){
+ if(!Array.isArray(list)||list.length!==10||list[0]!==''||!list.slice(1).every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))return
+ for(let i=1;i<=9;i++){
+  colors[i]=list[i]
+  names[i]=colors[i]===originalColors[i]?originalNames[i]:'Color '+i
+ }
+}
+try{setPalette(JSON.parse(localStorage.getItem('colorSudokuPalette')))}catch{}
+const marks=names.map((_,k)=>k).filter(k=>game.notes[i]&(1<<k))
  b.innerHTML=n?gem(n):marks.length?'<span class="marks">'+marks.map(k=>gem(k).replace('--c:', 'grid-row:'+Math.ceil(k/3)+';grid-column:'+((k-1)%3+1)+';--c:')).join('')+'</span>':''
  b.className=(i===selected?'chosen':selected>=0&&peers[selected].includes(i)?'line':'')+(n&&!start[i]?' mine':'')+(blocked.includes(i)?' conflict':'')+(!n?(box(i)%2?' empty alternate':' empty'):'')
  if(!n){
@@ -444,7 +471,280 @@ for(let [label,action] of options){let b=button(a,()=>{closePanel();if(action)ac
 document.querySelector('main').setAttribute('inert','');overlay.hidden=false;a.querySelector('button').focus()
 }
 $('fresh').onclick=()=>panel('New puzzle','<p>This will replace your current puzzle.</p>',['Easy','Medium','Hard','Expert'].map((label,i)=>[label,()=>{let symbols=game.symbols;game=make([43,35,28,'expert'][i]);game.symbols=symbols;game.notes=Array(81).fill(0);entryMode='fill';selected=-1;draw()}]).concat([['Keep playing']]))
-$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. In <b>Settings</b>, choose thin lines, alternating gray boxes, or both. Tap a background swatch or choose a custom color. Selection color marks the empty square you tap. Highlight color shows its row, column and box. Tap Auto to let the selection adapt to the background. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
+$('help').onclick=()=>panel('How to play','<p>Use each color once in every row, column and bold square of nine.</p><p>Tap an empty square, then a color. In <b>Settings</b>, choose thin lines, alternating gray boxes, or both. Tap a background swatch or choose a custom color. Selection color marks the empty square you tap. Highlight color shows its row, column and box. Tap Auto to let the selection adapt to the background. An exclamation mark shows a conflicting color.</p><p>Tap the checked mode again to turn it off and view the board without editing. Tap Fill or Notes to resume.</p><p>Choose <b>Notes</b>, tap an empty square, then tap each possible color. Tap again to remove one or use Erase to clear the notes. Choose <b>Fill</b> to place a color.</p><p>Filling a square removes matching notes in its row, column and box. Undo brings them back.</p><p>Tap a filled square to find out whether it can be changed. Tap the finished picture to return to the controls.</p><p>Expert puzzles need advanced deductions, such as pairs or locked candidates.</p><p>Open <b>Palette</b> to edit colors and compare arrangements. New puzzles in Palette are previews only. Back to game keeps your colors. Reset colors restores the original nine. Tap <b>Symbols</b> to give each color its own shape. For help, select a square and tap <b>Hint</b>.</p><p>'+(saveOK?'This browser saves your puzzle and notes on this device.':'Saving is unavailable in this browser.')+'</p>',[['Back to game']])
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closePanel()})
+let metricChoice=preference('Metric','de'),palettePick=2
+const studio=$('studio')
+$('editPalette').onclick=()=>{
+ window.paletteSession={board:game.board.slice(),solution:game.solution.slice(),defaults:originalColors.slice(),names:originalNames.slice(),colors:colors.slice(),metric:metricChoice,pick:palettePick}
+ studio.hidden=false
+ document.querySelector('main').setAttribute('inert','')
+ document.body.classList.add('studying')
+ studio.srcdoc=studioPage
+ studio.focus()
+}
+window.finishPalette=(list,metric,pick)=>{
+ setPalette(list)
+ metricChoice=metric;palettePick=pick
+ let warning
+ try{
+  localStorage.setItem('colorSudokuPalette',JSON.stringify(colors))
+  localStorage.setItem('colorSudokuMetric',metric)
+ }catch{warning='Palette saved for this visit only.'}
+ studio.hidden=true
+ studio.removeAttribute('srcdoc')
+ document.body.classList.remove('studying')
+ document.querySelector('main').removeAttribute('inert')
+ $('editPalette').focus()
+ draw(warning)
+}
 draw()
+const studioPage=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Color Sudoku • Palette study</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{background:#252527;color:#faf9f6;margin:0;font:16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,430px);gap:3vw;max-width:calc(100vh + 450px);padding:16px 3vw 32px;margin:auto}
+header,.row,label,nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-.04em}h2{font-size:21px}p,small,summary{color:#cfced2;line-height:1.45}small{font-size:15px}
+button,select{font:inherit;color:inherit;border:none;background:#3d3d42;border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover{filter:brightness(1.15)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#view{background:#faf8f1;color:#212123;font-weight:600}
+section{align-self:start;position:sticky;top:10px;width:100%;max-width:calc(100vh - 150px);margin:auto auto 0;align-self:start;margin-top:0}
+#board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);width:100%;aspect-ratio:1;margin:14px 0;overflow:hidden}
+#board button{border-radius:0;padding:0;min-height:0;min-width:0;filter:none}#board button:focus-visible{outline-offset:-4px}
+#swatches{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:13px 0}
+#swatches button{border-radius:4px;padding:0;min-width:0;height:49px}
+[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+input{display:block;width:100%;margin:0;height:32px;cursor:pointer;background:transparent;appearance:none;-webkit-appearance:none}
+input::-webkit-slider-runnable-track{height:10px;border-radius:8px;background:var(--gradient)}
+input::-webkit-slider-thumb{-webkit-appearance:none;background:var(--thumb);width:25px;height:25px;border:4px solid white;border-radius:50%;margin-top:-8px;box-shadow:0 0 0 1px #333}
+input::-moz-range-track{height:10px;border-radius:8px;background:var(--gradient)}
+input::-moz-range-thumb{background:var(--thumb);width:18px;height:18px;border:4px solid white;border-radius:50%}
+label{margin-top:4px;color:#dedde1}output{color:white}
+article{margin-top:14px;padding-top:12px;border-top:1px solid #525256}
+select{width:100%;margin:10px 0;font-size:17px}#mean{font-size:29px;letter-spacing:-.04em}
+#stats .row{min-height:32px}.pair{display:flex;align-items:center;gap:0}.pair b{width:24px;height:24px}.pair span{min-width:77px;text-align:right}
+#context{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 4px}#context div{text-align:center}i{height:100px;display:grid;place-items:center;margin-bottom:6px}em{width:42px;height:42px}
+summary{cursor:pointer;padding:10px 0}details p{margin-bottom:12px}
+body.art{overflow:hidden}body.art #board{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);width:min(100vw,100dvh);height:min(100vw,100vh);height:min(100vw,100dvh);z-index:5;box-shadow:0 0 0 150vmax #252527}
+body.art section{position:static}body.art aside,body.art header,body.art nav,body.art section>br,body.art section>small{display:none}
+@media(max-width:1100px) and (orientation:portrait),(max-width:700px){
+ main{display:block;padding:12px 4vw 26px;max-width:720px}section{position:static;max-width:none;margin-bottom:18px}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{border:0;padding:0;margin:0}#context i{height:80px}}
+@media(max-width:620px){aside{display:block}article{margin-top:16px}nav small{font-size:13px}button{padding:0 10px}#swatches{gap:4px}}
+body.art #board{background:#252527} nav{flex-wrap:wrap;margin-bottom:8px;justify-content:flex-start}
+#next{background:#faf8f1;color:#212123;font-weight:600}
+#toggle{margin-left:auto}
+#previous:disabled{opacity:.5;cursor:default}
+@media(max-width:400px){nav button{font-size:14px;padding:0 7px}nav{gap:5px}}
+#back{font-weight:600} @media(max-width:390px){header button{padding:0 8px;font-size:14px}} </style></head><body>
+<main><section><header><button id="back">← Back to game</button><button id="view">View artwork</button></header>
+<div id="board" aria-label="Palette study board"></div>
+<nav><button id="next">New puzzle</button><button id="previous" disabled>Previous</button><button id="toggle">Show solution</button></nav>
+<small id="count" aria-live="polite"></small><br>
+<small>Tap a color to edit it. Back to game saves colors. New puzzle here is a preview only.</small></section>
+<aside><div><header><h2>Palette</h2><button id="reset">Reset colors</button></header>
+<div id="swatches"></div>
+<select id="scheme" aria-label="Try a palette"><option value="">Try a palette…</option><option value="custom">Colors at entry</option><option value="study">Palette study</option><option value="night">Midnight blues</option><option value="gray">Gray scale</option></select>
+<div class="row"><strong id="slot"></strong><small id="hex"></small></div>
+<label for="h">Hue <output></output></label><input type="range" id="h" max="360">
+<label for="s">Saturation <output></output></label><input type="range" id="s" max="100">
+<label for="l">Lightness <output></output></label><input type="range" id="l" max="100">
+</div>
+<article><h2>Color relationships</h2>
+<select aria-label="Measurement system" id="metric">
+<option value="de">Perceptual difference · CIEDE2000</option>
+<option value="light">Lightness · CIELAB</option>
+<option value="chroma">Chroma · CIELAB</option>
+<option value="hue">Hue angle · CIELCh</option>
+<option value="freq">Shared edges · Frequency</option></select>
+<div class="row"><span id="caption">Board average</span><strong id="mean"></strong></div>
+<div id="stats"></div>
+<div id="context"></div><small><span id="contextNote"></span></small>
+<details><summary>How to read these numbers</summary>
+<p id="explain"></p>
+<p>Each side shared by two colored squares counts once. Gray gaps and diagonals are skipped. The average gives more weight to pairs that touch more often. Frequency counts palette slots, even if you make them the same color. Ties show one example.</p>
+<p>The two center squares show your selected color against two of its neighbors. The readings compare each center with its surround. Notice how the centers can look different even though they are identical.</p>
+<p>Measurements use sRGB and the D65 white point. Slider values use HSL. The readings describe differences and placement, without predicting how pleasing a combination will feel.</p>
+</details></article></aside></main><script>
+const source=parent.paletteSession
+const schemes={
+ custom:source.colors,
+ study:['','#ff4234','#ff881c','#ffdb26','#13c48a','#16befe','#2545d9','#f53188','#111216','#fff5df'],
+ night:['','#000000','#012545','#000508','#05335b','#011527','#02213b','#000b13','#00101d','#011c32'],
+ gray:['','#000000','#a5a5a5','#4b4b4b','#ffffff','#797979','#f4f3f1','#696969','#dcdcdc','#b2b1ad']
+}
+let sol=source.solution
+const visible=source.board
+function value(i,complete){return complete||current!==0?sol[i]:visible[i]}
+const palette=source.defaults,names=source.names
+const gaps=visible.flatMap((n,i)=>n?[]:[i])
+let current=0
+function hsl(hex){
+ let [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255),m=Math.max(r,g,b),n=Math.min(r,g,b),d=m-n,l=(m+n)/2,h=!d?0:m===r?(g-b)/d:m===g?2+(b-r)/d:4+(r-g)/d
+ return [((h*60)+360)%360,d?d/(1-Math.abs(2*l-1))*100:0,l*100]
+}
+function color(h,s,l){
+ s/=100;l/=100
+ let a=s*Math.min(l,1-l)
+ return '#'+[0,8,4].map(n=>{let k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')
+}
+const rad=Math.PI/180
+function lab(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(t=>{let n=parseInt(t,16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4})
+ const f=n=>n>(6/29)**3?Math.cbrt(n):n*841/108+4/29
+ const x=f((.4124564*r+.3575761*g+.1804375*b)/.95047)
+ const y=f(.2126729*r+.7151522*g+.072175*b)
+ const z=f((.0193339*r+.119192*g+.9503041*b)/1.08883)
+ return [116*y-16,500*(x-y),200*(y-z)]
+}
+const angle=(a,b)=>(Math.atan2(b,a)/rad+360)%360
+const chroma=([l,a,b])=>Math.hypot(a,b)
+function de([l,a,b],[m,d,e]){
+ const ratio=c=>Math.sqrt(c**7/(c**7+25**7))
+ const g=.5*(1-ratio((Math.hypot(a,b)+Math.hypot(d,e))/2))
+ a*=1+g;d*=1+g
+ const c=Math.hypot(a,b),k=Math.hypot(d,e),h=angle(a,b),j=angle(d,e)
+ const dh=!c||!k?0:Math.abs(j-h)<=180?j-h:j-h+(j<h?360:-360)
+ const H=!c||!k?h+j:Math.abs(h-j)<=180?(h+j)/2:(h+j+(h+j<360?360:-360))/2
+ const C=(c+k)/2,L=((l+m)/2-50)**2,cos=t=>Math.cos(t*rad)
+ const T=1-.17*cos(H-30)+.24*cos(2*H)+.32*cos(3*H+6)-.20*cos(4*H-63)
+ const dl=(m-l)/(1+.015*L/Math.sqrt(20+L)),dc=(k-c)/(1+.045*C)
+ const du=2*Math.sqrt(c*k)*Math.sin(dh*rad/2)/(1+.015*C*T)
+ const rt=-2*ratio(C)*Math.sin(60*rad*Math.exp(-(((H-275)/25)**2)))
+ return Math.sqrt(dl*dl+dc*dc+du*du+rt*dc*du)
+}
+function edges(full){
+ const pairs=[]
+ for(let a=1;a<=9;a++)for(let b=a+1;b<=9;b++)pairs.push({a,b,n:0})
+ sol.forEach((a,i)=>{
+  for(const j of [i+1,i+9]){
+   if(j>=81||(j===i+1&&j%9===0)||(!full&&(gaps.includes(i)||gaps.includes(j))))continue
+   a=value(i,full);const b=value(j,full)
+   pairs.find(p=>p.a===Math.min(a,b)&&p.b===Math.max(a,b)).n++
+  }
+ })
+ return pairs
+}
+let tables=[edges(false),edges(true)]
+const historyBoards=[sol]
+function shuffle(list){
+ const copy=list.slice()
+ for(let i=copy.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[copy[i],copy[j]]=[copy[j],copy[i]]
+ }
+ return copy
+}
+function order(){
+ return shuffle([0,1,2]).flatMap(b=>shuffle([0,1,2]).map(i=>3*b+i))
+}
+// Comparison boards use the current mask. They never replace the playable puzzle.
+function fresh(){
+ const original=historyBoards[0]
+ const rows=order(),cols=order(),map=shuffle([1,2,3,4,5,6,7,8,9])
+ return rows.flatMap(r=>cols.map(c=>map[original[r*9+c]-1]))
+}
+function switchBoard(step){
+ if(current+step<0)return
+ if(current+step===historyBoards.length){
+  historyBoards.push(fresh())
+ }
+ current+=step
+ if(!current&&visible.some((v,i)=>v!==sol[i]))full=false
+ sol=historyBoards[current]
+ tables=[edges(false),edges(true)]
+ $('previous').disabled=current===0
+ $('next').textContent=current===historyBoards.length-1?'New puzzle':'Next puzzle'
+ draw()
+}
+const systems={
+ de:[' ΔE₀₀',de,'CIEDE2000 estimates how different two colors look. Zero means identical. Larger values indicate greater difference.'],
+ light:[' L*',(a,b)=>Math.abs(a[0]-b[0]),'The gap between two lightness values, from black (0) to white (100).'],
+ chroma:[' C*',(a,b)=>Math.abs(chroma(a)-chroma(b)),'Difference in distance from neutral gray in Lab space. Two vivid colors can have very similar chroma.'],
+ hue:['°',(a,b)=>{if(Math.min(chroma(a),chroma(b))<1)return null
+ const t=Math.abs(angle(a[1],a[2])-angle(b[1],b[2]));return Math.min(t,360-t)},'The shorter arc around the Lab hue circle. Opposite hues are 180° apart. Near-neutral colors (C* below 1) have unstable hue and are excluded.'],
+ freq:['×',null,'How often each pair touches. Recoloring preserves the arrangement. Switch between puzzle and solution to change the counts. The average includes all 36 possible pairs.']
+}
+const $=id=>document.getElementById(id)
+let pal=source.colors.slice(),pick=source.pick,v=hsl(pal[pick]),full=false,art=false
+if(Object.hasOwnProperty.call(systems,source.metric))$('metric').value=source.metric
+const inputs=['h','s','l'].map($)
+function choose(n){pick=n;v=hsl(pal[n]);draw()}
+let beforeArt=false
+function exit(){art=false;full=beforeArt;document.body.classList.remove('art');draw();$('view').focus({preventScroll:true})}
+function button(parent,callback){
+ const el=document.createElement('button');el.onclick=callback;$(parent).append(el);return el
+}
+const cells=sol.map((_,i)=>button('board',()=>art?exit():choose(value(i,full))))
+const swatches=names.map((_,i)=>i&&button('swatches',()=>choose(i)))
+function measure(){
+ const mode=$('metric').value,[unit,fn,help]=systems[mode],freq=!fn
+ const labs=pal.map(c=>c&&lab(c))
+ const pairs=tables[+full].map(p=>({...p,val:freq?p.n:fn(labs[p.a],labs[p.b])}))
+ const total=ps=>ps.reduce((s,p)=>s+p.n,0)
+ const valid=pairs.filter(p=>p.n&&p.val!==null),n=total(valid),all=total(pairs)
+ const avg=ps=>ps.reduce((s,p)=>s+p.n*p.val,0)/total(ps)
+ const fmt=x=>Number.isFinite(x)?x.toFixed(1)+unit:'—'
+ $('explain').textContent=help
+ $('caption').textContent=freq?'Average per pair':'Board average'
+ $('mean').textContent=fmt(freq?all/36:avg(valid))
+ $('count').textContent=(current?'Preview '+current:full?'Solution':'Your game')+' · '+(full?81:81-gaps.length)+' squares · '+all+' of 144 edges'
+ const byValue=valid.slice().sort((p,q)=>q.val-p.val)
+ const most=pairs.slice().sort((p,q)=>q.n-p.n)[0]
+ const neighbors=pairs.filter(p=>p.n&&(p.a===pick||p.b===pick))
+ const local=neighbors.filter(p=>p.val!==null)
+ function row(title,p,value){
+  const chips=p?[p.a,p.b].map(i=>'<b title="'+names[i]+' '+pal[i]+'" style="background:'+pal[i]+'"></b>').join(''):''
+  return '<div class="row">'+title+'<div class="pair">'+chips+'<span>'+value+'</span></div></div>'
+ }
+ $('stats').innerHTML=(freq?row('Selected color',null,total(local)+' edges')+row('Pairs present',null,valid.length+' / 36')+row('Least frequent',pairs.find(p=>p.n===Math.min(...pairs.map(q=>q.n))),Math.min(...pairs.map(q=>q.n))+'×'):
+ row('Selected average',null,fmt(avg(local)))+row('Largest gap',byValue[0],fmt(byValue[0]?.val))+row('Smallest gap',byValue[byValue.length-1],fmt(byValue[byValue.length-1]?.val)))+
+ row('Most frequent',all?most:null,all?most.n+'×':'—')+(n<all?'<small>'+ (all-n)+' near-neutral edges excluded</small>':'')
+ const surrounds=[6,7,4,3,5,1,8,9,2].filter(i=>i!==pick&&neighbors.some(p=>p.a===i||p.b===i)).slice(0,2)
+ $('contextNote').textContent=surrounds.length===2?'Same center color, two neighboring colors.':surrounds.length?'Only one neighbor color so far.':'No neighbors yet for this color.'
+ $('context').innerHTML=surrounds.map(i=>{
+  const p=neighbors.find(p=>p.a===i||p.b===i)
+  return '<div><i style="background:'+pal[i]+'"><em style="background:'+pal[pick]+'"></em></i>'+(freq?p.n+'×':fmt(p.val))+'</div>'
+ }).join('')
+}
+function draw(){
+ cells.forEach((el,i)=>{
+  const blank=!full&&gaps.includes(i),n=value(i,full)
+  el.disabled=blank&&!art;el.tabIndex=art&&i!==0?-1:0
+  el.style.background=blank?((Math.floor(i/27)+Math.floor(i%9/3))%2?'#a5a5a5':'#969696'):pal[n]
+  el.setAttribute('aria-label',art?'Return to palette':blank?'Empty':names[n]+' slot '+pal[n])
+ })
+ if(art)return
+ $('toggle').hidden=!gaps.length||(!current&&!visible.includes(0))
+ $('toggle').textContent=full?'Show puzzle':'Show solution'
+ swatches.forEach((el,i)=>{if(i){el.style.background=pal[i];el.setAttribute('aria-pressed',i===pick);el.setAttribute('aria-label',names[i]+' slot '+pal[i])}})
+ $('slot').textContent=pal[pick]===palette[pick]?names[pick]:'Color '+pick
+ $('hex').textContent=pal[pick].toUpperCase()
+ const [h,s,l]=v
+ const tracks=[Array.from({length:13},(_,i)=>color(30*i,100,50)),[color(h,0,l),color(h,100,l)],['black',color(h,s,50),'white']]
+ inputs.forEach((el,i)=>{
+  el.value=Math.round(v[i]);el.previousElementSibling.querySelector('output').textContent=el.value+(i?'%':'°')
+  el.style.setProperty('--gradient','linear-gradient(to right,'+tracks[i].join(',')+')')
+  el.style.setProperty('--thumb',i?pal[pick]:color(h,100,50))
+ })
+ measure()
+}
+inputs.forEach((el,i)=>el.oninput=()=>{v[i]=+el.value;pal[pick]=color(...v);draw()})
+$('scheme').onchange=()=>{
+ const scheme=schemes[$('scheme').value]
+ if(scheme){pal=scheme.slice();choose(pick)}
+ $('scheme').value=''
+}
+$('metric').onchange=measure
+$('next').onclick=()=>switchBoard(1)
+$('previous').onclick=()=>switchBoard(-1)
+function allowSolution(){
+ return current!==0||visible.every((n,i)=>n===source.solution[i])||confirm('Reveal the solution to your current game? Your moves and notes will stay unchanged.')
+}
+$('toggle').onclick=()=>{if(full||allowSolution()){full=!full;draw()}}
+$('reset').onclick=()=>{pal=palette.slice();choose(2)}
+$('view').onclick=()=>{if(!full&&!allowSolution())return;beforeArt=full;full=true;art=true;document.body.classList.add('art');draw();cells[0].focus({preventScroll:true});cells[0].blur()}
+$('back').onclick=()=>parent.finishPalette(pal,$('metric').value,pick)
+document.onkeydown=e=>{if(e.key==='Escape'){if(art)exit();else $('back').click()}}
+draw()
+<\/script></body></html>`
 </script></body></html>
+
